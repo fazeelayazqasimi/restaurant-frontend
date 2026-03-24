@@ -1,0 +1,152 @@
+import React, { useState, useEffect } from 'react'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform } from 'react-native'
+import { getUser, removeAuth } from '../../store/authStore'
+
+export default function ProfileScreen({ navigation }) {
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    const loadUser = async () => {
+      const u = await getUser()
+      setUser(u)
+    }
+    loadUser()
+  }, [])
+
+  const handleLogout = async () => {
+    await removeAuth()
+    window.location.reload()
+  }
+
+  const roleConfig = {
+    admin:      { label: 'Admin',            icon: '◈', color: '#a855f7', bg: 'rgba(168,85,247,0.08)',  border: 'rgba(168,85,247,0.18)'  },
+    restaurant: { label: 'Restaurant Owner', icon: '◉', color: '#3b82f6', bg: 'rgba(59,130,246,0.08)',  border: 'rgba(59,130,246,0.18)'  },
+    user:       { label: 'Customer',         icon: '◎', color: '#10b981', bg: 'rgba(16,185,129,0.08)',  border: 'rgba(16,185,129,0.18)'  },
+  }
+  const role = roleConfig[user?.role] ?? roleConfig.user
+
+  const initials = user?.name
+    ? user.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
+    : '?'
+
+  return (
+    <View style={s.root}>
+
+      {/* Header */}
+      <View style={s.header}>
+        <Text style={s.headerEye}>Account</Text>
+        <Text style={s.headerTitle}>Profile</Text>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.body}>
+
+        {/* Avatar + name */}
+        <View style={s.avatarCard}>
+          <View style={s.avatar}>
+            <Text style={s.avatarText}>{initials}</Text>
+          </View>
+          <Text style={s.name}>{user?.name}</Text>
+          <Text style={s.email}>{user?.email}</Text>
+          <View style={[s.roleBadge, { backgroundColor: role.bg, borderColor: role.border }]}>
+            <Text style={[s.roleIcon, { color: role.color }]}>{role.icon}</Text>
+            <Text style={[s.roleText, { color: role.color }]}>{role.label}</Text>
+          </View>
+        </View>
+
+        {/* Info rows */}
+        <View style={s.infoList}>
+          <View style={s.infoRow}>
+            <Text style={s.infoIcon}>◎</Text>
+            <Text style={s.infoLabel}>Phone</Text>
+            <Text style={s.infoValue}>{user?.phone || 'Not provided'}</Text>
+          </View>
+          <View style={s.infoRowDivider} />
+          <View style={s.infoRow}>
+            <Text style={s.infoIcon}>◈</Text>
+            <Text style={s.infoLabel}>Account Type</Text>
+            <Text style={[s.infoValue, { textTransform: 'capitalize' }]}>{user?.role}</Text>
+          </View>
+        </View>
+
+        {/* Logout */}
+        <TouchableOpacity style={s.logoutBtn} onPress={handleLogout} activeOpacity={0.87}>
+          <Text style={s.logoutText}>Sign Out</Text>
+        </TouchableOpacity>
+
+      </ScrollView>
+    </View>
+  )
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#f5f4f0' },
+
+  header: {
+    backgroundColor: '#f43f5e',
+    paddingTop: Platform.OS === 'ios' ? 60 : 44,
+    paddingBottom: 24,
+    paddingHorizontal: 24,
+  },
+  headerEye: {
+    fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.65)',
+    letterSpacing: 0.3, textTransform: 'uppercase', marginBottom: 4,
+  },
+  headerTitle: { fontSize: 28, fontWeight: '800', color: '#fff', letterSpacing: -0.4 },
+
+  body: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 48 },
+
+  // Avatar card
+  avatarCard: {
+    backgroundColor: '#fff', borderRadius: 24,
+    paddingVertical: 32, paddingHorizontal: 24,
+    alignItems: 'center',
+    borderWidth: 1, borderColor: '#eef0f4',
+    shadowColor: '#64748b', shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08, shadowRadius: 16, elevation: 4,
+    marginBottom: 20, gap: 6,
+  },
+  avatar: {
+    width: 84, height: 84, borderRadius: 26,
+    backgroundColor: '#f43f5e',
+    justifyContent: 'center', alignItems: 'center',
+    marginBottom: 8,
+    shadowColor: '#f43f5e', shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28, shadowRadius: 14, elevation: 8,
+  },
+  avatarText: { fontSize: 30, color: '#fff', fontWeight: '800', letterSpacing: -0.5 },
+  name:  { fontSize: 22, fontWeight: '800', color: '#0f172a', letterSpacing: -0.3 },
+  email: { fontSize: 14, color: '#94a3b8', marginBottom: 10 },
+
+  roleBadge: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    borderWidth: 1, borderRadius: 99,
+    paddingHorizontal: 14, paddingVertical: 6,
+  },
+  roleIcon:  { fontSize: 13, lineHeight: 17 },
+  roleText:  { fontSize: 12, fontWeight: '700', letterSpacing: 0.1 },
+
+  // Info list
+  infoList: {
+    backgroundColor: '#fff', borderRadius: 18,
+    borderWidth: 1, borderColor: '#eef0f4',
+    overflow: 'hidden', marginBottom: 20,
+    shadowColor: '#64748b', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
+  },
+  infoRow: {
+    flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: 18, paddingVertical: 16, gap: 12,
+  },
+  infoRowDivider: { height: 1, backgroundColor: '#f5f6f8', marginHorizontal: 18 },
+  infoIcon:  { fontSize: 15, color: '#f43f5e', width: 20, textAlign: 'center', lineHeight: 20 },
+  infoLabel: { fontSize: 14, color: '#94a3b8', flex: 1 },
+  infoValue: { fontSize: 14, fontWeight: '600', color: '#0f172a' },
+
+  // Logout
+  logoutBtn: {
+    backgroundColor: 'rgba(244,63,94,0.08)',
+    borderWidth: 1, borderColor: 'rgba(244,63,94,0.2)',
+    borderRadius: 14, paddingVertical: 15, alignItems: 'center',
+  },
+  logoutText: { fontSize: 15, fontWeight: '700', color: '#f43f5e' },
+})
