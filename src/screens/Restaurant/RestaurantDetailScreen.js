@@ -1,4 +1,6 @@
 import React from 'react'
+import MapViewComponent from './MapViewComponent'
+import { Linking } from 'react-native'
 import {
   View, Text, StyleSheet, ScrollView,
   TouchableOpacity, Platform
@@ -6,7 +8,10 @@ import {
 
 export default function RestaurantDetailScreen({ route, navigation }) {
   const { restaurant } = route.params
-
+ const openMap = () => {
+    const url = `https://www.google.com/maps?q=${restaurant.latitude},${restaurant.longitude}`
+    Linking.openURL(url)
+  }
   return (
     <ScrollView style={s.root} showsVerticalScrollIndicator={false}>
 
@@ -33,6 +38,12 @@ export default function RestaurantDetailScreen({ route, navigation }) {
             <Text style={s.metaText}>{restaurant.openingTime} — {restaurant.closingTime}</Text>
           </View>
         </View>
+        <MapViewComponent restaurant={restaurant} />
+        <TouchableOpacity onPress={openMap} style={{ marginTop: 10 }}>
+  <Text style={{ color: '#f43f5e', fontWeight: 'bold' }}>
+    Open in Google Maps
+  </Text>
+</TouchableOpacity>
 
         {/* About */}
         {restaurant.description ? (
