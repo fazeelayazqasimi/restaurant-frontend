@@ -7,7 +7,7 @@
     "icon": "./assets/bt.jpg",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/bt.jpg",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -17,14 +17,14 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/bt.jpg",
+        "backgroundImage": "./assets/bt.jpg",
+        "monochromeImage": "./assets/bt.jpg"
       },
       "package": "com.fazeelayazq.mobile"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/bt.jpg"
     },
     "plugins": [
       "expo-asset"
