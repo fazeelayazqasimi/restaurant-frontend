@@ -6,12 +6,21 @@ import {
 import api from '../../services/api'
 
 const STATUS = {
-  pending:   { label: 'Pending',   bg: 'rgba(245,158,11,0.1)',  color: '#f59e0b', border: 'rgba(245,158,11,0.25)' },
-  confirmed: { label: 'Confirmed', bg: 'rgba(16,185,129,0.1)',  color: '#10b981', border: 'rgba(16,185,129,0.25)' },
-  cancelled: { label: 'Cancelled', bg: 'rgba(244,63,94,0.1)',   color: '#f43f5e', border: 'rgba(244,63,94,0.25)' },
-  completed: { label: 'Completed', bg: 'rgba(59,130,246,0.1)',  color: '#3b82f6', border: 'rgba(59,130,246,0.25)' },
-  no_show:   { label: 'No Show',   bg: 'rgba(100,116,139,0.1)', color: '#64748b', border: 'rgba(100,116,139,0.25)' },
-  rejected:  { label: 'Rejected',  bg: 'rgba(244,63,94,0.1)',   color: '#f43f5e', border: 'rgba(244,63,94,0.25)' },
+  pending:   { label: 'Pending',   bg: 'rgba(240,78,55,0.12)',  color: '#f04e37', border: 'rgba(240,78,55,0.25)' },
+  confirmed: { label: 'Confirmed', bg: 'rgba(255,255,255,0.07)', color: '#ffffff', border: 'rgba(255,255,255,0.15)' },
+  cancelled: { label: 'Cancelled', bg: 'rgba(136,136,136,0.12)', color: '#888888', border: 'rgba(136,136,136,0.2)' },
+  completed: { label: 'Completed', bg: 'rgba(255,255,255,0.07)', color: '#aaaaaa', border: 'rgba(255,255,255,0.1)' },
+  no_show:   { label: 'No Show',   bg: 'rgba(136,136,136,0.1)', color: '#666666', border: 'rgba(136,136,136,0.15)' },
+  rejected:  { label: 'Rejected',  bg: 'rgba(136,136,136,0.12)', color: '#888888', border: 'rgba(136,136,136,0.2)' },
+}
+
+// Format date from yyyy-MM-dd to dd-MM-yyyy
+function formatDate(dateStr) {
+  if (!dateStr) return dateStr
+  const parts = dateStr.split('-')
+  if (parts.length !== 3) return dateStr
+  const [yyyy, mm, dd] = parts
+  return `${dd}-${mm}-${yyyy}`
 }
 
 export default function MyBookingsScreen() {
@@ -48,7 +57,7 @@ export default function MyBookingsScreen() {
               {item.restaurant?.name || 'Restaurant'}
             </Text>
             <Text style={s.cardLocation} numberOfLines={1}>
-              ◎ {item.restaurant?.location || '—'}
+              {item.restaurant?.location || '—'}
             </Text>
           </View>
           <View style={[s.statusBadge, { backgroundColor: st.bg, borderColor: st.border }]}>
@@ -60,9 +69,9 @@ export default function MyBookingsScreen() {
         <View style={s.cardDivider} />
 
         <View style={s.detailsRow}>
-          <Chip icon="◫" value={item.date} />
-          <Chip icon="◷" value={item.time} />
-          <Chip icon="◉" value={`${item.guests} guests`} />
+          <Chip label={formatDate(item.date)} />
+          <Chip label={item.time} />
+          <Chip label={`${item.guests} guests`} />
         </View>
       </View>
     )
@@ -71,8 +80,8 @@ export default function MyBookingsScreen() {
   if (loading) {
     return (
       <View style={s.loadingScreen}>
-        <ActivityIndicator size="large" color="#f43f5e" />
-        <Text style={s.loadingText}>Loading bookings…</Text>
+        <ActivityIndicator size="large" color="#f04e37" />
+        <Text style={s.loadingText}>Loading bookings</Text>
       </View>
     )
   }
@@ -92,7 +101,7 @@ export default function MyBookingsScreen() {
       {reservations.length === 0 ? (
         <View style={s.empty}>
           <View style={s.emptyIcon}>
-            <Text style={s.emptyIconText}>▤</Text>
+            <Text style={s.emptyIconText}>—</Text>
           </View>
           <Text style={s.emptyTitle}>No bookings yet</Text>
           <Text style={s.emptySub}>Your reservations will appear here once you book a table.</Text>
@@ -108,8 +117,8 @@ export default function MyBookingsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => { setRefreshing(true); fetchReservations() }}
-              tintColor="#f43f5e"
-              colors={['#f43f5e']}
+              tintColor="#f04e37"
+              colors={['#f04e37']}
             />
           }
         />
@@ -118,81 +127,145 @@ export default function MyBookingsScreen() {
   )
 }
 
-function Chip({ icon, value }) {
+function Chip({ label }) {
   return (
     <View style={s.chip}>
-      <Text style={s.chipIcon}>{icon}</Text>
-      <Text style={s.chipText}>{value}</Text>
+      <Text style={s.chipText}>{label}</Text>
     </View>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f5f4f0' },
-  loadingScreen: { flex: 1, backgroundColor: '#f5f4f0', justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { fontSize: 13, color: '#94a3b8', marginTop: 4 },
+  root:        { flex: 1, backgroundColor: '#1a1a1a' },
+  loadingScreen: {
+    flex: 1, backgroundColor: '#1a1a1a',
+    justifyContent: 'center', alignItems: 'center', gap: 12,
+  },
+  loadingText: { fontSize: 13, color: '#666666' },
 
+  // ── Header ──────────────────────────────────────────
   header: {
-    backgroundColor: '#f43f5e',
+    backgroundColor: '#1a1a1a',
     paddingTop: Platform.OS === 'ios' ? 60 : 44,
-    paddingBottom: 24, paddingHorizontal: 24,
+    paddingBottom: 24,
+    paddingHorizontal: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: '#2a2a2a',
   },
   headerEye: {
-    fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.65)',
-    letterSpacing: 0.3, textTransform: 'uppercase', marginBottom: 4,
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#f04e37',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    marginBottom: 6,
   },
-  headerTitle: { fontSize: 28, fontWeight: '800', color: '#fff', letterSpacing: -0.4 },
+  headerTitle: {
+    fontSize: 30,
+    fontWeight: '800',
+    color: '#ffffff',
+    letterSpacing: -0.5,
+  },
   headerCount: {
-    alignSelf: 'flex-start', marginTop: 10,
-    backgroundColor: 'rgba(0,0,0,0.15)', borderRadius: 99,
-    paddingHorizontal: 12, paddingVertical: 5,
+    alignSelf: 'flex-start',
+    marginTop: 12,
+    backgroundColor: '#2a2a2a',
+    borderRadius: 99,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: '#333333',
   },
-  headerCountText: { fontSize: 12, color: 'rgba(255,255,255,0.85)', fontWeight: '600' },
+  headerCountText: { fontSize: 12, color: '#888888', fontWeight: '600' },
 
+  // ── List ─────────────────────────────────────────────
   list: { padding: 16, paddingBottom: 40 },
-  card: {
-    backgroundColor: '#fff', borderRadius: 18, marginBottom: 14,
-    borderWidth: 1, borderColor: '#eef0f4',
-    shadowColor: '#64748b', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07, shadowRadius: 8, elevation: 2,
-  },
-  cardTop: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 },
-  cardLetter: {
-    width: 44, height: 44, borderRadius: 13,
-    backgroundColor: '#fef2f4',
-    borderWidth: 1, borderColor: 'rgba(244,63,94,0.12)',
-    justifyContent: 'center', alignItems: 'center',
-  },
-  cardLetterText: { fontSize: 20, fontWeight: '800', color: 'rgba(244,63,94,0.3)' },
-  cardInfo: { flex: 1, gap: 3 },
-  cardName: { fontSize: 15, fontWeight: '700', color: '#0f172a', letterSpacing: -0.1 },
-  cardLocation: { fontSize: 12, color: '#94a3b8' },
-  statusBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 99, borderWidth: 1,
-  },
-  statusDot: { width: 5, height: 5, borderRadius: 3 },
-  statusText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.1 },
-  cardDivider: { height: 1, backgroundColor: '#f5f6f8', marginHorizontal: 16 },
-  detailsRow: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 8, flexWrap: 'wrap' },
-  chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    backgroundColor: '#f8f9fb', borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 6,
-    borderWidth: 1, borderColor: '#eef0f4',
-  },
-  chipIcon: { fontSize: 12, color: '#f43f5e', lineHeight: 16 },
-  chipText: { fontSize: 12, fontWeight: '600', color: '#64748b' },
 
-  empty: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 60, paddingHorizontal: 40, gap: 12 },
-  emptyIcon: {
-    width: 64, height: 64, borderRadius: 20,
-    backgroundColor: '#fef2f4', borderWidth: 1,
-    borderColor: 'rgba(244,63,94,0.1)',
-    justifyContent: 'center', alignItems: 'center', marginBottom: 4,
+  // ── Card ─────────────────────────────────────────────
+  card: {
+    backgroundColor: '#242424',
+    borderRadius: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#2e2e2e',
   },
-  emptyIconText: { fontSize: 28, color: '#fecdd3' },
-  emptyTitle: { fontSize: 18, fontWeight: '800', color: '#0f172a' },
-  emptySub: { fontSize: 14, color: '#94a3b8', textAlign: 'center', lineHeight: 20 },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    gap: 12,
+  },
+  cardLetter: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#2e2e2e',
+    borderWidth: 1,
+    borderColor: '#383838',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cardLetterText: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#f04e37',
+  },
+  cardInfo:     { flex: 1, gap: 3 },
+  cardName:     { fontSize: 15, fontWeight: '700', color: '#ffffff', letterSpacing: -0.1 },
+  cardLocation: { fontSize: 12, color: '#666666' },
+
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  statusDot:  { width: 5, height: 5, borderRadius: 3 },
+  statusText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.2 },
+
+  cardDivider: { height: 1, backgroundColor: '#2e2e2e', marginHorizontal: 16 },
+
+  detailsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  chip: {
+    backgroundColor: '#2a2a2a',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#333333',
+  },
+  chipText: { fontSize: 12, fontWeight: '600', color: '#aaaaaa' },
+
+  // ── Empty ─────────────────────────────────────────────
+  empty: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingBottom: 60,
+    paddingHorizontal: 40,
+    gap: 12,
+  },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    backgroundColor: '#242424',
+    borderWidth: 1,
+    borderColor: '#2e2e2e',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  emptyIconText: { fontSize: 22, fontWeight: '800', color: '#444444' },
+  emptyTitle:    { fontSize: 18, fontWeight: '800', color: '#ffffff' },
+  emptySub:      { fontSize: 14, color: '#666666', textAlign: 'center', lineHeight: 20 },
 })

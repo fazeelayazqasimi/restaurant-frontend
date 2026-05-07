@@ -1,44 +1,47 @@
 {
   "expo": {
-    "name": "TableBook",
+    "name": "Seatly",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/bt.jpg",
+    "icon": "./assets/bt.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/bt.jpg",
+      "image": "./assets/bt.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fazeelayazq.mobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/bt.jpg",
-        "backgroundImage": "./assets/bt.jpg",
-        "monochromeImage": "./assets/bt.jpg"
+        "foregroundImage": "./assets/bt.png",
+        "backgroundImage": "./assets/bt.png",
+        "monochromeImage": "./assets/bt.png"
       },
       "package": "com.fazeelayazq.mobile"
     },
     "web": {
-      "favicon": "./assets/bt.jpg"
+      "favicon": "./assets/bt.png",
+      "bundler": "metro"
     },
     "plugins": [
       "expo-asset"
     ],
-    "extra": {
-      "eas": {
-        "projectId": "5974daf9-8cc6-4184-9340-7c59ab0560a6"
-      }
-    },
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "updates": {
-      "url": "https://u.expo.dev/5974daf9-8cc6-4184-9340-7c59ab0560a6"
-    }
+    "extra": {
+      "eas": {
+        "projectId": "b006e5ab-738e-4f73-b83f-c783f94c001a"
+      }
+    },
+    "owner": "fazeelayaz"
   }
 }

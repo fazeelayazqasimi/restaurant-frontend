@@ -8,10 +8,12 @@ import {
 
 export default function RestaurantDetailScreen({ route, navigation }) {
   const { restaurant } = route.params
- const openMap = () => {
+
+  const openMap = () => {
     const url = `https://www.google.com/maps?q=${restaurant.latitude},${restaurant.longitude}`
     Linking.openURL(url)
   }
+
   return (
     <ScrollView style={s.root} showsVerticalScrollIndicator={false}>
 
@@ -30,28 +32,23 @@ export default function RestaurantDetailScreen({ route, navigation }) {
         {/* Meta chips */}
         <View style={s.metaRow}>
           <View style={s.metaChip}>
-            <Text style={s.metaIcon}>◎</Text>
             <Text style={s.metaText}>{restaurant.location}</Text>
           </View>
           <View style={s.metaChip}>
-            <Text style={s.metaIcon}>◷</Text>
             <Text style={s.metaText}>{restaurant.openingTime} — {restaurant.closingTime}</Text>
           </View>
         </View>
+
+        {/* Map */}
         <MapViewComponent restaurant={restaurant} />
-        <TouchableOpacity onPress={openMap} style={{ marginTop: 10 }}>
-  <Text style={{ color: '#f43f5e', fontWeight: 'bold' }}>
-    Open in Google Maps
-  </Text>
-</TouchableOpacity>
+        <TouchableOpacity onPress={openMap} style={s.mapLink}>
+          <Text style={s.mapLinkText}>Open in Google Maps</Text>
+        </TouchableOpacity>
 
         {/* About */}
         {restaurant.description ? (
           <View style={s.section}>
-            <View style={s.eyebrowRow}>
-              <View style={s.eyebrowDash} />
-              <Text style={s.eyebrowText}>About</Text>
-            </View>
+            <Text style={s.sectionLabel}>About</Text>
             <Text style={s.description}>{restaurant.description}</Text>
           </View>
         ) : null}
@@ -59,12 +56,10 @@ export default function RestaurantDetailScreen({ route, navigation }) {
         {/* Info cards */}
         <View style={s.infoGrid}>
           <View style={s.infoCard}>
-            <Text style={s.infoCardIcon}>◈</Text>
             <Text style={s.infoCardLabel}>Location</Text>
             <Text style={s.infoCardValue}>{restaurant.location}</Text>
           </View>
           <View style={s.infoCard}>
-            <Text style={s.infoCardIcon}>◷</Text>
             <Text style={s.infoCardLabel}>Hours</Text>
             <Text style={s.infoCardValue}>{restaurant.openingTime}{'\n'}{restaurant.closingTime}</Text>
           </View>
@@ -86,64 +81,74 @@ export default function RestaurantDetailScreen({ route, navigation }) {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f5f4f0' },
+  root: { flex: 1, backgroundColor: '#1a1a1a' },
 
   imageBand: {
-    height: 220, backgroundColor: '#fef2f4',
-    justifyContent: 'center', alignItems: 'center', position: 'relative',
+    height: 220,
+    backgroundColor: '#242424',
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+    borderBottomWidth: 1,
+    borderBottomColor: '#2e2e2e',
   },
   imageLetter: {
-    fontSize: 96, fontWeight: '800',
-    color: 'rgba(244,63,94,0.15)', letterSpacing: -4,
+    fontSize: 96,
+    fontWeight: '800',
+    color: 'rgba(240,78,55,0.18)',
+    letterSpacing: -4,
   },
   hoursPill: {
     position: 'absolute', bottom: 14, right: 16,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: '#2e2e2e',
     borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6,
-    borderWidth: 1, borderColor: '#eef0f4',
+    borderWidth: 1, borderColor: '#383838',
   },
-  hoursPillText: { fontSize: 12, color: '#64748b', fontWeight: '600' },
+  hoursPillText: { fontSize: 12, color: '#aaaaaa', fontWeight: '600' },
 
   body: { padding: 20 },
 
   name: {
-    fontSize: 28, fontWeight: '800', color: '#0f172a',
+    fontSize: 28, fontWeight: '800', color: '#ffffff',
     letterSpacing: -0.5, marginBottom: 14,
   },
 
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  metaRow:  { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   metaChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#fff', borderRadius: 99,
-    paddingHorizontal: 12, paddingVertical: 7,
-    borderWidth: 1, borderColor: '#eef0f4',
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#242424', borderRadius: 99,
+    paddingHorizontal: 14, paddingVertical: 8,
+    borderWidth: 1, borderColor: '#2e2e2e',
   },
-  metaIcon: { fontSize: 13, color: '#f43f5e', lineHeight: 17 },
-  metaText: { fontSize: 13, color: '#64748b', fontWeight: '500' },
+  metaText: { fontSize: 13, color: '#888888', fontWeight: '500' },
 
-  section:    { marginTop: 28 },
-  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
-  eyebrowDash:{ width: 20, height: 2.5, backgroundColor: '#f43f5e', borderRadius: 2 },
-  eyebrowText:{ fontSize: 11, fontWeight: '700', color: '#f43f5e', letterSpacing: 0.2, textTransform: 'uppercase' },
-  description:{ fontSize: 15, color: '#64748b', lineHeight: 23 },
+  mapLink:     { marginTop: 10, marginBottom: 4 },
+  mapLinkText: { color: '#f04e37', fontWeight: '700', fontSize: 14 },
+
+  section:      { marginTop: 28 },
+  sectionLabel: {
+    fontSize: 11, fontWeight: '700', color: '#f04e37',
+    letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 12,
+  },
+  description: { fontSize: 15, color: '#888888', lineHeight: 23 },
 
   infoGrid: { flexDirection: 'row', gap: 12, marginTop: 24 },
   infoCard: {
-    flex: 1, backgroundColor: '#fff', borderRadius: 16, padding: 16,
-    borderWidth: 1, borderColor: '#eef0f4', gap: 6,
+    flex: 1, backgroundColor: '#242424', borderRadius: 16, padding: 16,
+    borderWidth: 1, borderColor: '#2e2e2e', gap: 8,
   },
-  infoCardIcon:  { fontSize: 20, color: '#f43f5e' },
-  infoCardLabel: { fontSize: 11, fontWeight: '600', color: '#94a3b8', letterSpacing: 0.1, textTransform: 'uppercase' },
-  infoCardValue: { fontSize: 14, fontWeight: '700', color: '#0f172a', lineHeight: 20 },
+  infoCardLabel: {
+    fontSize: 11, fontWeight: '600', color: '#f04e37',
+    letterSpacing: 1.0, textTransform: 'uppercase',
+  },
+  infoCardValue: { fontSize: 14, fontWeight: '700', color: '#ffffff', lineHeight: 20 },
 
   reserveBtn: {
-    backgroundColor: '#f43f5e', borderRadius: 14,
-    paddingVertical: 16, paddingHorizontal: 24,
+    backgroundColor: '#f04e37',
+    borderRadius: 12, paddingVertical: 17, paddingHorizontal: 24,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 8, marginTop: 32, marginBottom: 40,
-    shadowColor: '#f43f5e', shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.28, shadowRadius: 12, elevation: 6,
   },
-  reserveBtnText:  { color: '#fff', fontSize: 16, fontWeight: '700' },
-  reserveBtnArrow: { color: 'rgba(255,255,255,0.8)', fontSize: 18, lineHeight: 22 },
+  reserveBtnText:  { color: '#ffffff', fontSize: 16, fontWeight: '700' },
+  reserveBtnArrow: { color: 'rgba(255,255,255,0.7)', fontSize: 18, lineHeight: 22 },
 })

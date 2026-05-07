@@ -3,21 +3,33 @@ import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, ActivityIndicator, Alert,
   KeyboardAvoidingView, Platform, ScrollView,
-  Animated, Modal, FlatList
+  Animated, Modal, FlatList, Switch
 } from 'react-native'
 import api from '../../services/api'
 import { saveAuth } from '../../store/authStore'
 
+const C = {
+  bg:          '#1a1a1a',
+  bgCard:      '#242424',
+  bgInput:     '#2a2a2a',
+  border:      '#333333',
+  borderFocus: '#f04e37',
+  accent:      '#f04e37',
+  white:       '#ffffff',
+  textPrimary: '#f0ede8',
+  textSecond:  '#8a8580',
+  textThird:   '#4a4744',
+}
+
 const TIME_SLOTS = Array.from({ length: 24 }, (_, i) => `${i.toString().padStart(2, '0')}:00`)
 
-// ✅ FIX: TimePicker bahar nikala — component stable rahega
 function TimePicker({ value, onChange, label }) {
   const [visible, setVisible] = useState(false)
   return (
     <>
-      <TouchableOpacity style={s.timePicker} onPress={() => setVisible(true)}>
+      <TouchableOpacity style={s.timePicker} onPress={() => setVisible(true)} activeOpacity={0.75}>
         <Text style={s.timePickerText}>{value}</Text>
-        <Text style={s.timePickerArrow}>▾</Text>
+        <Text style={s.timePickerArrow}>v</Text>
       </TouchableOpacity>
       <Modal transparent animationType="fade" visible={visible} onRequestClose={() => setVisible(false)}>
         <TouchableOpacity style={s.modalOverlay} onPress={() => setVisible(false)} activeOpacity={1}>
@@ -26,14 +38,14 @@ function TimePicker({ value, onChange, label }) {
             <FlatList
               data={TIME_SLOTS}
               keyExtractor={t => t}
-              style={{ maxHeight: 280 }}
+              style={{ maxHeight: 260 }}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={[s.modalItem, item === value && s.modalItemActive]}
                   onPress={() => { onChange(item); setVisible(false) }}
                 >
                   <Text style={[s.modalItemText, item === value && s.modalItemTextActive]}>{item}</Text>
-                  {item === value && <Text style={s.modalCheck}>✓</Text>}
+                  {item === value && <Text style={s.modalCheck}>+</Text>}
                 </TouchableOpacity>
               )}
             />
@@ -44,28 +56,31 @@ function TimePicker({ value, onChange, label }) {
   )
 }
 
-// ✅ FIX: Field component bahar nikala — yeh THE main bug tha
-// Pehle yeh SignupScreen ke andar tha → har keystroke pe naya component
-// banta tha → React unmount/remount karta tha → keyboard band ho jaata tha
-function Field({ label, value, onChange, placeholder, keyboardType, secureTextEntry, focusedField, setFocusedField, fieldKey }) {
+function Field({ label, value, onChange, placeholder, keyboardType, secureTextEntry, focusedField, setFocusedField, fieldKey, hint }) {
+  const [hideText, setHideText] = useState(secureTextEntry || false)
   return (
-    <View style={s.fieldWrap}>
-      <Text style={s.fieldLabel}>{label} <Text style={s.required}>*</Text></Text>
-      <View style={[s.inputWrap, focusedField === fieldKey && s.inputWrapFocused]}>
-        <TextInput
-          style={s.input}
-          placeholder={placeholder}
-          placeholderTextColor="#c8cdd6"
-          value={value}
-          onChangeText={onChange}
-          keyboardType={keyboardType || 'default'}
-          autoCapitalize="none"
-          secureTextEntry={secureTextEntry}
-          onFocus={() => setFocusedField(fieldKey)}
-          onBlur={() => setFocusedField(null)}
-          selectionColor="#f43f5e"
-        />
-      </View>
+    <View style={s.inputBox}>
+      <TextInput
+        style={s.input}
+        placeholder={label + (secureTextEntry ? ' *' : ' *')}
+        placeholderTextColor={C.textSecond}
+        value={value}
+        onChangeText={onChange}
+        keyboardType={keyboardType || 'default'}
+        autoCapitalize="none"
+        secureTextEntry={hideText}
+        onFocus={() => setFocusedField(fieldKey)}
+        onBlur={() => setFocusedField(null)}
+        selectionColor={C.accent}
+      />
+      {secureTextEntry && (
+        <TouchableOpacity onPress={() => setHideText(p => !p)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <View style={s.eyeIcon}>
+            <View style={s.eyeCircle} />
+            {hideText && <View style={s.eyeSlash} />}
+          </View>
+        </TouchableOpacity>
+      )}
     </View>
   )
 }
@@ -79,6 +94,7 @@ export default function SignupScreen({ navigation }) {
   const [loading, setLoading]   = useState(false)
   const [focusedField, setFocusedField] = useState(null)
   const [showRestaurantForm, setShowRestaurantForm] = useState(false)
+  const [marketing, setMarketing] = useState(false)
   const [restaurantData, setRestaurantData] = useState({
     name: '', location: '', openingTime: '12:00', closingTime: '23:00', description: '',
   })
@@ -105,7 +121,7 @@ export default function SignupScreen({ navigation }) {
       shake(); return Alert.alert('Invalid Email', 'Please enter a valid email address.')
     }
     if (!validatePhone(phone)) {
-      shake(); return Alert.alert('Invalid Phone', 'Please enter a valid phone number (10-15 digits).')
+      shake(); return Alert.alert('Invalid Phone', 'Enter a valid phone number (10-15 digits).')
     }
     if (password.length < 6) {
       shake(); return Alert.alert('Weak Password', 'Password must be at least 6 characters.')
@@ -116,20 +132,15 @@ export default function SignupScreen({ navigation }) {
     if (role === 'restaurant' && (!restaurantData.name || !restaurantData.location)) {
       shake(); return Alert.alert('Missing Fields', 'Please fill restaurant name and location.')
     }
-
     try {
       setLoading(true)
       const payload = { name, email, password, phone, role }
       if (role === 'restaurant') payload.restaurant = restaurantData
-
       const res = await api.post('/auth/register', payload)
-
       if (role === 'restaurant') {
-        Alert.alert(
-          'Registration Submitted',
-          'Your restaurant registration is pending admin approval.',
-          [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
-        )
+        Alert.alert('Submitted', 'Your restaurant registration is pending admin approval.', [
+          { text: 'OK', onPress: () => navigation.navigate('Login') }
+        ])
       } else {
         await saveAuth(res.data.token, res.data.user)
       }
@@ -146,149 +157,119 @@ export default function SignupScreen({ navigation }) {
       <ScrollView
         contentContainerStyle={s.inner}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"  // ✅ FIX: scroll karte waqt keyboard band na ho
+        keyboardShouldPersistTaps="handled"
       >
+        {/* Back */}
+        <TouchableOpacity style={s.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <Text style={s.backArrow}>{'<'}</Text>
+        </TouchableOpacity>
 
-        {/* Brand */}
-        <View style={s.brandWrap}>
-          <View style={s.brandMark}>
-            <Text style={s.brandMarkText}>T</Text>
-          </View>
-          <Text style={s.brandName}>TableBook</Text>
-          <Text style={s.brandTagline}>Create your account</Text>
-        </View>
+        {/* Heading */}
+        <Text style={s.heading}>Create Account</Text>
+        <Text style={s.subheading}>Enter a few details to finish creating your account.</Text>
 
         <Animated.View style={[s.form, { transform: [{ translateX: shakeAnim }] }]}>
 
-          {/* Role */}
-          <View style={s.fieldWrap}>
-            <Text style={s.fieldLabel}>Account Type <Text style={s.required}>*</Text></Text>
-            <View style={s.roleRow}>
-              <TouchableOpacity
-                style={[s.roleBtn, role === 'user' && s.roleBtnActive]}
-                onPress={() => { setRole('user'); setShowRestaurantForm(false) }}
-              >
-                <Text style={[s.roleIcon, role === 'user' && s.roleIconActive]}>◎</Text>
-                <Text style={[s.roleText, role === 'user' && s.roleTextActive]}>Customer</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[s.roleBtn, role === 'restaurant' && s.roleBtnActive]}
-                onPress={() => { setRole('restaurant'); setShowRestaurantForm(false) }}
-              >
-                <Text style={[s.roleIcon, role === 'restaurant' && s.roleIconActive]}>◉</Text>
-                <Text style={[s.roleText, role === 'restaurant' && s.roleTextActive]}>Restaurant Owner</Text>
-              </TouchableOpacity>
-            </View>
+          {/* Role toggle */}
+          <View style={s.roleRow}>
+            <TouchableOpacity
+              style={[s.roleBtn, role === 'user' && s.roleBtnActive]}
+              onPress={() => { setRole('user'); setShowRestaurantForm(false) }}
+              activeOpacity={0.75}
+            >
+              <Text style={[s.roleBtnText, role === 'user' && s.roleBtnTextActive]}>Customer</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[s.roleBtn, role === 'restaurant' && s.roleBtnActive]}
+              onPress={() => { setRole('restaurant'); setShowRestaurantForm(false) }}
+              activeOpacity={0.75}
+            >
+              <Text style={[s.roleBtnText, role === 'restaurant' && s.roleBtnTextActive]}>Restaurant Owner</Text>
+            </TouchableOpacity>
           </View>
 
-          {/* ✅ FIX: focusedField aur setFocusedField pass karo props mein */}
-          <Field
-            label="Full Name" fieldKey="name"
-            value={name} onChange={setName}
-            placeholder="Ahmed Khan"
-            focusedField={focusedField} setFocusedField={setFocusedField}
-          />
-          <Field
-            label="Email" fieldKey="email"
-            value={email} onChange={setEmail}
-            placeholder="you@example.com" keyboardType="email-address"
-            focusedField={focusedField} setFocusedField={setFocusedField}
-          />
-          <Field
-            label="Phone Number" fieldKey="phone"
-            value={phone} onChange={setPhone}
-            placeholder="03001234567" keyboardType="phone-pad"
-            focusedField={focusedField} setFocusedField={setFocusedField}
-          />
-          <Field
-            label="Password" fieldKey="password"
-            value={password} onChange={setPassword}
-            placeholder="••••••••" secureTextEntry
-            focusedField={focusedField} setFocusedField={setFocusedField}
-          />
+          <Field label="First Name"    fieldKey="name"     value={name}     onChange={setName}     focusedField={focusedField} setFocusedField={setFocusedField} />
+          <Field label="Email"         fieldKey="email"    value={email}    onChange={setEmail}    keyboardType="email-address" focusedField={focusedField} setFocusedField={setFocusedField} />
+          <Field label="Phone"         fieldKey="phone"    value={phone}    onChange={setPhone}    keyboardType="phone-pad" focusedField={focusedField} setFocusedField={setFocusedField} />
+          <Field label="Password"      fieldKey="password" value={password} onChange={setPassword} secureTextEntry focusedField={focusedField} setFocusedField={setFocusedField} />
+
+          {password.length > 0 && password.length < 6 && (
+            <Text style={s.hint}>Password must be at least 6 characters.</Text>
+          )}
 
           {/* Restaurant form */}
           {role === 'restaurant' && showRestaurantForm && (
             <View style={s.restaurantSection}>
-              <Text style={s.restaurantTitle}>🍽 Restaurant Details</Text>
+              <Text style={s.restaurantTitle}>Restaurant Details</Text>
 
-              <View style={s.fieldWrap}>
-                <Text style={s.fieldLabel}>Restaurant Name <Text style={s.required}>*</Text></Text>
+              <View style={s.inputBox}>
                 <TextInput
-                  style={s.restaurantInput}
-                  placeholder="e.g., Kababjees"
-                  placeholderTextColor="#c8cdd6"
+                  style={s.input}
+                  placeholder="Restaurant Name *"
+                  placeholderTextColor={C.textSecond}
                   value={restaurantData.name}
                   onChangeText={t => setRestaurantData(p => ({ ...p, name: t }))}
+                  selectionColor={C.accent}
                 />
               </View>
 
-              <View style={s.fieldWrap}>
-                <Text style={s.fieldLabel}>Location <Text style={s.required}>*</Text></Text>
+              <View style={s.inputBox}>
                 <TextInput
-                  style={s.restaurantInput}
-                  placeholder="e.g., DHA Phase 6, Karachi"
-                  placeholderTextColor="#c8cdd6"
+                  style={s.input}
+                  placeholder="Location *"
+                  placeholderTextColor={C.textSecond}
                   value={restaurantData.location}
                   onChangeText={t => setRestaurantData(p => ({ ...p, location: t }))}
+                  selectionColor={C.accent}
                 />
               </View>
 
-              {/* Time Picker */}
               <View style={s.timeRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.fieldLabel}>Opening Time</Text>
-                  <TimePicker
-                    label="Opening Time"
-                    value={restaurantData.openingTime}
-                    onChange={t => setRestaurantData(p => ({ ...p, openingTime: t }))}
-                  />
+                  <Text style={s.timeLabel}>Opening</Text>
+                  <TimePicker label="Opening Time" value={restaurantData.openingTime} onChange={t => setRestaurantData(p => ({ ...p, openingTime: t }))} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.fieldLabel}>Closing Time</Text>
-                  <TimePicker
-                    label="Closing Time"
-                    value={restaurantData.closingTime}
-                    onChange={t => setRestaurantData(p => ({ ...p, closingTime: t }))}
-                  />
+                  <Text style={s.timeLabel}>Closing</Text>
+                  <TimePicker label="Closing Time" value={restaurantData.closingTime} onChange={t => setRestaurantData(p => ({ ...p, closingTime: t }))} />
                 </View>
               </View>
 
-              <View style={s.fieldWrap}>
-                <Text style={s.fieldLabel}>Description (Optional)</Text>
+              <View style={[s.inputBox, { alignItems: 'flex-start' }]}>
                 <TextInput
-                  style={[s.restaurantInput, s.textArea]}
-                  placeholder="Describe your restaurant..."
-                  placeholderTextColor="#c8cdd6"
+                  style={[s.input, { minHeight: 80, textAlignVertical: 'top', paddingTop: 14 }]}
+                  placeholder="Description (optional)"
+                  placeholderTextColor={C.textSecond}
                   multiline
-                  numberOfLines={3}
                   value={restaurantData.description}
                   onChangeText={t => setRestaurantData(p => ({ ...p, description: t }))}
+                  selectionColor={C.accent}
                 />
               </View>
             </View>
           )}
 
-          {/* Continue / Submit */}
-          {role === 'restaurant' && !showRestaurantForm ? (
-            <TouchableOpacity style={s.continueBtn} onPress={handleSignup}>
-              <Text style={s.continueBtnText}>Continue →</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              style={[s.btn, loading && s.btnDisabled]}
-              onPress={handleSignup}
-              activeOpacity={0.87}
-              disabled={loading}
-            >
-              {loading
-                ? <ActivityIndicator color="#fff" size="small" />
-                : <Text style={s.btnText}>
-                    {role === 'restaurant' ? 'Register Restaurant' : 'Create Account'}
-                  </Text>
-              }
-            </TouchableOpacity>
-          )}
+          {/* Marketing card */}
+          <View style={s.marketingCard}>
+            <Text style={s.marketingTitle}>Discover Restaurants to Love</Text>
+            <Text style={s.marketingBody}>
+              Sign up for emails to receive curated recommendations and insider tips on top restaurants in your area.
+            </Text>
+            <View style={s.marketingToggleRow}>
+              <Switch
+                value={marketing}
+                onValueChange={setMarketing}
+                trackColor={{ false: C.border, true: C.textSecond }}
+                thumbColor={C.textPrimary}
+                ios_backgroundColor={C.border}
+              />
+              <Text style={s.marketingToggleLabel}>Receive marketing emails</Text>
+            </View>
+            <Text style={s.marketingFootnote}>
+              By leaving the toggle off you will be opted out of marketing emails, however, you will still receive communications regarding your bookings.
+            </Text>
+          </View>
+
         </Animated.View>
 
         <View style={s.footer}>
@@ -299,118 +280,139 @@ export default function SignupScreen({ navigation }) {
         </View>
 
       </ScrollView>
+
+      {/* Bottom CTA */}
+      <View style={s.bottomBar}>
+        {role === 'restaurant' && !showRestaurantForm ? (
+          <TouchableOpacity style={s.bottomBtn} onPress={handleSignup} activeOpacity={0.85}>
+            <Text style={s.bottomBtnText}>Continue</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={[s.bottomBtn, loading && s.bottomBtnLoading]}
+            onPress={handleSignup}
+            activeOpacity={0.85}
+            disabled={loading}
+          >
+            {loading
+              ? <ActivityIndicator color={C.bg} size="small" />
+              : <Text style={s.bottomBtnText}>{role === 'restaurant' ? 'Register Restaurant' : 'Create Account'}</Text>
+            }
+          </TouchableOpacity>
+        )}
+      </View>
     </KeyboardAvoidingView>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f5f4f0' },
-  inner: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 44 },
+  root:  { flex: 1, backgroundColor: C.bg },
+  inner: { flexGrow: 1, paddingHorizontal: 24, paddingTop: Platform.OS === 'ios' ? 60 : 44, paddingBottom: 24 },
 
-  brandWrap: { alignItems: 'center', marginBottom: 36 },
-  brandMark: {
-    width: 60, height: 60, backgroundColor: '#f43f5e',
-    borderRadius: 18, justifyContent: 'center', alignItems: 'center',
-    marginBottom: 16,
-    shadowColor: '#f43f5e', shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.28, shadowRadius: 16, elevation: 10,
-  },
-  brandMarkText: { color: '#fff', fontSize: 28, fontWeight: '800' },
-  brandName:     { fontSize: 24, fontWeight: '800', color: '#0f172a', letterSpacing: -0.4, marginBottom: 6 },
-  brandTagline:  { fontSize: 14, color: '#94a3b8' },
+  backBtn:   { marginBottom: 24 },
+  backArrow: { fontSize: 22, color: C.textPrimary, fontWeight: '300' },
 
-  form: {
-    backgroundColor: '#fff', borderRadius: 24, padding: 24,
-    borderWidth: 1, borderColor: '#eef0f4',
-    shadowColor: '#64748b', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07, shadowRadius: 16, elevation: 4, gap: 14,
-  },
+  heading:    { fontSize: 28, fontWeight: '800', color: C.textPrimary, letterSpacing: -0.5, marginBottom: 8 },
+  subheading: { fontSize: 14, color: C.textSecond, lineHeight: 21, marginBottom: 28 },
 
-  roleRow: { flexDirection: 'row', gap: 12 },
+  form: { gap: 12 },
+
+  // Role
+  roleRow: { flexDirection: 'row', gap: 10, marginBottom: 4 },
   roleBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'center', gap: 8, paddingVertical: 12,
-    borderRadius: 12, borderWidth: 1.5,
-    borderColor: '#eef0f4', backgroundColor: '#f8f9fb',
+    flex: 1, paddingVertical: 11, borderRadius: 10,
+    borderWidth: 1, borderColor: C.border,
+    backgroundColor: C.bgInput, alignItems: 'center',
   },
-  roleBtnActive: { backgroundColor: '#fef2f4', borderColor: '#f43f5e' },
-  roleIcon:      { fontSize: 16, color: '#94a3b8' },
-  roleIconActive:{ color: '#f43f5e' },
-  roleText:      { fontSize: 13, fontWeight: '600', color: '#64748b' },
-  roleTextActive:{ color: '#f43f5e' },
+  roleBtnActive: { borderColor: C.accent, backgroundColor: 'rgba(240,78,55,0.1)' },
+  roleBtnText:      { fontSize: 13, fontWeight: '600', color: C.textSecond },
+  roleBtnTextActive:{ color: C.accent },
 
-  fieldWrap: { gap: 7 },
-  fieldLabel: { fontSize: 12, fontWeight: '600', color: '#64748b', letterSpacing: 0.1 },
-  required:   { color: '#f43f5e', fontWeight: '700' },
-
-  inputWrap: {
+  // Input
+  inputBox: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#f8f9fb', borderRadius: 12,
-    borderWidth: 1.5, borderColor: '#eef0f4', paddingHorizontal: 14,
+    backgroundColor: C.bgInput,
+    borderRadius: 12,
+    borderWidth: 1, borderColor: C.border,
+    paddingHorizontal: 16,
   },
-  inputWrapFocused: { borderColor: '#f43f5e', backgroundColor: '#fff' },
-  input: { flex: 1, fontSize: 15, color: '#0f172a', paddingVertical: Platform.OS === 'ios' ? 14 : 12 },
+  input: {
+    flex: 1, fontSize: 15, color: C.textPrimary,
+    paddingVertical: Platform.OS === 'ios' ? 16 : 14,
+  },
 
-  restaurantSection: {
-    borderTopWidth: 1, borderTopColor: '#eef0f4',
-    paddingTop: 16, gap: 14, marginTop: 4,
+  // Eye icon (no emoji)
+  eyeIcon:   { width: 20, height: 14, justifyContent: 'center', alignItems: 'center' },
+  eyeCircle: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: C.textSecond },
+  eyeSlash:  {
+    position: 'absolute',
+    width: 18, height: 1.5,
+    backgroundColor: C.textSecond,
+    transform: [{ rotate: '45deg' }],
   },
-  restaurantTitle: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
-  restaurantInput: {
-    backgroundColor: '#f8f9fb', borderRadius: 12,
-    borderWidth: 1.5, borderColor: '#eef0f4',
-    paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 15, color: '#0f172a',
-  },
-  textArea: { minHeight: 80, textAlignVertical: 'top' },
 
-  timeRow: { flexDirection: 'row', gap: 12 },
+  hint: { fontSize: 12, color: C.textSecond, marginTop: -4, paddingHorizontal: 4 },
+
+  // Restaurant
+  restaurantSection: { gap: 12, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 16, marginTop: 4 },
+  restaurantTitle:   { fontSize: 15, fontWeight: '700', color: C.textPrimary },
+  timeRow:           { flexDirection: 'row', gap: 10 },
+  timeLabel:         { fontSize: 12, color: C.textSecond, marginBottom: 6 },
   timePicker: {
-    backgroundColor: '#f8f9fb', borderRadius: 12,
-    borderWidth: 1.5, borderColor: '#eef0f4',
-    paddingHorizontal: 14, paddingVertical: 12,
+    backgroundColor: C.bgInput, borderRadius: 12,
+    borderWidth: 1, borderColor: C.border,
+    paddingHorizontal: 14, paddingVertical: 14,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
   },
-  timePickerText:  { fontSize: 14, color: '#0f172a', fontWeight: '600' },
-  timePickerArrow: { fontSize: 12, color: '#94a3b8' },
+  timePickerText:  { fontSize: 14, color: C.textPrimary, fontWeight: '600' },
+  timePickerArrow: { fontSize: 11, color: C.textSecond },
 
+  // Modal
   modalOverlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.4)',
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center', alignItems: 'center', padding: 32,
   },
   modalBox: {
-    backgroundColor: '#fff', borderRadius: 20,
+    backgroundColor: C.bgCard, borderRadius: 18,
     padding: 16, width: '100%',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15, shadowRadius: 24, elevation: 10,
+    borderWidth: 1, borderColor: C.border,
   },
-  modalTitle: { fontSize: 16, fontWeight: '700', color: '#0f172a', marginBottom: 12, paddingHorizontal: 4 },
-  modalItem: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 12, paddingHorizontal: 12,
-    borderRadius: 10, marginBottom: 2,
-  },
-  modalItemActive:    { backgroundColor: '#fef2f4' },
-  modalItemText:      { fontSize: 15, color: '#334155' },
-  modalItemTextActive:{ color: '#f43f5e', fontWeight: '700' },
-  modalCheck:         { fontSize: 14, color: '#f43f5e', fontWeight: '700' },
+  modalTitle:         { fontSize: 15, fontWeight: '700', color: C.textPrimary, marginBottom: 10, paddingHorizontal: 4 },
+  modalItem:          { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13, paddingHorizontal: 12, borderRadius: 10, marginBottom: 2 },
+  modalItemActive:    { backgroundColor: 'rgba(240,78,55,0.1)' },
+  modalItemText:      { fontSize: 15, color: C.textSecond },
+  modalItemTextActive:{ color: C.accent, fontWeight: '700' },
+  modalCheck:         { fontSize: 16, color: C.accent, fontWeight: '700' },
 
-  continueBtn: {
-    backgroundColor: '#f43f5e', borderRadius: 13,
-    paddingVertical: 15, alignItems: 'center', marginTop: 8,
+  // Marketing card
+  marketingCard: {
+    backgroundColor: C.bgCard, borderRadius: 14,
+    borderWidth: 1, borderColor: C.border,
+    padding: 18, gap: 10, marginTop: 4,
   },
-  continueBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  marketingTitle:       { fontSize: 16, fontWeight: '800', color: C.accent },
+  marketingBody:        { fontSize: 13, color: C.textPrimary, lineHeight: 20 },
+  marketingToggleRow:   { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  marketingToggleLabel: { fontSize: 15, fontWeight: '700', color: C.textPrimary },
+  marketingFootnote:    { fontSize: 12, color: C.textSecond, lineHeight: 18 },
 
-  btn: {
-    backgroundColor: '#f43f5e', borderRadius: 13,
-    paddingVertical: 15, alignItems: 'center', marginTop: 4,
-    shadowColor: '#f43f5e', shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.28, shadowRadius: 12, elevation: 6,
+  // Footer
+  footer:     { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 24, paddingBottom: 8 },
+  footerText: { fontSize: 14, color: C.textSecond },
+  footerLink: { fontSize: 14, color: C.accent, fontWeight: '700' },
+
+  // Bottom bar
+  bottomBar: {
+    paddingHorizontal: 20, paddingVertical: 16,
+    paddingBottom: Platform.OS === 'ios' ? 32 : 16,
+    backgroundColor: C.bg,
+    borderTopWidth: 1, borderTopColor: C.border,
   },
-  btnDisabled: { backgroundColor: '#fda4af', shadowOpacity: 0 },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-
-  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 28 },
-  footerText: { fontSize: 14, color: '#94a3b8' },
-  footerLink: { fontSize: 14, color: '#f43f5e', fontWeight: '700' },
+  bottomBtn: {
+    backgroundColor: C.textSecond,
+    borderRadius: 14, paddingVertical: 17,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  bottomBtnLoading: { opacity: 0.6 },
+  bottomBtnText: { color: C.bg, fontSize: 16, fontWeight: '800', letterSpacing: 0.1 },
 })

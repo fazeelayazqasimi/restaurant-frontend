@@ -2,14 +2,29 @@ import React, { useState, useRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, ActivityIndicator, Alert,
-  KeyboardAvoidingView, Platform, Animated
+  KeyboardAvoidingView, Platform, Animated, Modal
 } from 'react-native'
 import api from '../../services/api'
 import { saveAuth } from '../../store/authStore'
 
+const C = {
+  bg:          '#1a1a1a',
+  bgCard:      '#242424',
+  bgInput:     '#2a2a2a',
+  border:      '#333333',
+  borderFocus: '#f04e37',
+  accent:      '#f04e37',
+  white:       '#ffffff',
+  textPrimary: '#f0ede8',
+  textSecond:  '#8a8580',
+  textThird:   '#4a4744',
+}
+
 export default function LoginScreen({ navigation }) {
+  const [role, setRole]         = useState(null)
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
+  const [hidePass, setHidePass] = useState(true)
   const [loading, setLoading]   = useState(false)
   const [focusedField, setFocusedField] = useState(null)
 
@@ -32,9 +47,8 @@ export default function LoginScreen({ navigation }) {
     }
     try {
       setLoading(true)
-      const res = await api.post('/auth/login', { email, password })
+      const res = await api.post('/auth/login', { email, password, role })
       await saveAuth(res.data.token, res.data.user)
-      // navigation.replace('Main') -- hata diya
     } catch (error) {
       shake()
       Alert.alert('Login Failed', error.response?.data?.message || 'Please check your credentials.')
@@ -44,79 +58,98 @@ export default function LoginScreen({ navigation }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={s.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
+    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+
+      {/* ── Role picker modal ── */}
+      <Modal transparent animationType="fade" visible={role === null}>
+        <View style={s.overlay}>
+          <View style={s.popup}>
+
+            <View style={s.resyBadge}>
+              <Text style={s.resyBadgeText}>SEATLY</Text>
+            </View>
+            <Text style={s.popupTitle}>Welcome back</Text>
+            <Text style={s.popupSub}>How would you like to sign in?</Text>
+
+            <TouchableOpacity style={s.popupBtn} onPress={() => setRole('user')} activeOpacity={0.82}>
+              <View style={s.popupBtnContent}>
+                <Text style={s.popupBtnTitle}>Customer</Text>
+                <Text style={s.popupBtnSub}>Book a table at your favourite restaurant</Text>
+              </View>
+              <Text style={s.popupArrow}>{'>'}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={s.popupBtn} onPress={() => setRole('restaurant')} activeOpacity={0.82}>
+              <View style={s.popupBtnContent}>
+                <Text style={s.popupBtnTitle}>Restaurant Owner</Text>
+                <Text style={s.popupBtnSub}>Manage your restaurant and reservations</Text>
+              </View>
+              <Text style={s.popupArrow}>{'>'}</Text>
+            </TouchableOpacity>
+
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── Main form ── */}
       <View style={s.inner}>
 
-        {/* Brand */}
-        <View style={s.brandWrap}>
-          <View style={s.brandMark}>
-            <Text style={s.brandMarkText}>T</Text>
-          </View>
-          <Text style={s.brandName}>TableBook</Text>
-          <Text style={s.brandTagline}>Sign in to your account</Text>
-        </View>
+        {/* Back */}
+        <TouchableOpacity style={s.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <Text style={s.backArrow}>{'<'}</Text>
+        </TouchableOpacity>
 
-        {/* Form */}
+        {/* Heading */}
+        <Text style={s.heading}>Sign In</Text>
+        <Text style={s.subheading}>
+          Signing in as{' '}
+          <Text style={s.roleLabel}>{role === 'restaurant' ? 'Restaurant Owner' : 'Customer'}</Text>
+          {'  '}
+          <Text style={s.changeRole} onPress={() => setRole(null)}>change</Text>
+        </Text>
+
         <Animated.View style={[s.form, { transform: [{ translateX: shakeAnim }] }]}>
 
           {/* Email */}
-          <View style={s.fieldWrap}>
-            <Text style={s.fieldLabel}>Email</Text>
-            <View style={[s.inputWrap, focusedField === 'email' && s.inputWrapFocused]}>
-              <Text style={[s.inputIcon, focusedField === 'email' && s.inputIconFocused]}>◎</Text>
-              <TextInput
-                style={s.input}
-                placeholder="you@example.com"
-                placeholderTextColor="#c8cdd6"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                onFocus={() => setFocusedField('email')}
-                onBlur={() => setFocusedField(null)}
-                selectionColor="#f43f5e"
-              />
-            </View>
+          <View style={[s.inputBox, focusedField === 'email' && s.inputBoxFocused]}>
+            <TextInput
+              style={s.input}
+              placeholder="Email *"
+              placeholderTextColor={C.textSecond}
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              onFocus={() => setFocusedField('email')}
+              onBlur={() => setFocusedField(null)}
+              selectionColor={C.accent}
+            />
           </View>
 
           {/* Password */}
-          <View style={s.fieldWrap}>
-            <Text style={s.fieldLabel}>Password</Text>
-            <View style={[s.inputWrap, focusedField === 'password' && s.inputWrapFocused]}>
-              <Text style={[s.inputIcon, focusedField === 'password' && s.inputIconFocused]}>◉</Text>
-              <TextInput
-                style={s.input}
-                placeholder="••••••••"
-                placeholderTextColor="#c8cdd6"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                onFocus={() => setFocusedField('password')}
-                onBlur={() => setFocusedField(null)}
-                selectionColor="#f43f5e"
-              />
-            </View>
+          <View style={[s.inputBox, focusedField === 'password' && s.inputBoxFocused]}>
+            <TextInput
+              style={s.input}
+              placeholder="Password *"
+              placeholderTextColor={C.textSecond}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={hidePass}
+              onFocus={() => setFocusedField('password')}
+              onBlur={() => setFocusedField(null)}
+              selectionColor={C.accent}
+            />
+            <TouchableOpacity onPress={() => setHidePass(p => !p)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <View style={s.eyeIcon}>
+                <View style={s.eyeCircle} />
+                {hidePass && <View style={s.eyeSlash} />}
+              </View>
+            </TouchableOpacity>
           </View>
-
-          {/* Submit */}
-          <TouchableOpacity
-            style={[s.btn, loading && s.btnDisabled]}
-            onPress={handleLogin}
-            activeOpacity={0.87}
-            disabled={loading}
-          >
-            {loading
-              ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={s.btnText}>Sign In</Text>
-            }
-          </TouchableOpacity>
 
         </Animated.View>
 
-        {/* Footer link */}
+        {/* Footer */}
         <View style={s.footer}>
           <Text style={s.footerText}>Don't have an account? </Text>
           <TouchableOpacity onPress={() => navigation.navigate('Signup')}>
@@ -125,72 +158,108 @@ export default function LoginScreen({ navigation }) {
         </View>
 
       </View>
+
+      {/* Bottom CTA */}
+      <View style={s.bottomBar}>
+        <TouchableOpacity
+          style={[s.bottomBtn, loading && s.bottomBtnLoading]}
+          onPress={handleLogin}
+          activeOpacity={0.85}
+          disabled={loading}
+        >
+          {loading
+            ? <ActivityIndicator color={C.bg} size="small" />
+            : <Text style={s.bottomBtnText}>Sign In</Text>
+          }
+        </TouchableOpacity>
+      </View>
+
     </KeyboardAvoidingView>
   )
 }
 
 const s = StyleSheet.create({
-  root:  { flex: 1, backgroundColor: '#f5f4f0' },
-  inner: { flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
+  root:  { flex: 1, backgroundColor: C.bg },
+  inner: { flex: 1, paddingHorizontal: 24, paddingTop: Platform.OS === 'ios' ? 60 : 44 },
 
-  // Brand
-  brandWrap: { alignItems: 'center', marginBottom: 44 },
-  brandMark: {
-    width: 60, height: 60, backgroundColor: '#f43f5e',
-    borderRadius: 18, justifyContent: 'center', alignItems: 'center',
-    marginBottom: 16,
-    shadowColor: '#f43f5e',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.28, shadowRadius: 16, elevation: 10,
-  },
-  brandMarkText: { color: '#fff', fontSize: 28, fontWeight: '800' },
-  brandName:     { fontSize: 24, fontWeight: '800', color: '#0f172a', letterSpacing: -0.4, marginBottom: 6 },
-  brandTagline:  { fontSize: 14, color: '#94a3b8' },
+  backBtn:   { marginBottom: 28 },
+  backArrow: { fontSize: 22, color: C.textPrimary, fontWeight: '300' },
 
-  // Form card
-  form: {
-    backgroundColor: '#fff',
-    borderRadius: 24, padding: 24,
-    borderWidth: 1, borderColor: '#eef0f4',
-    shadowColor: '#64748b',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07, shadowRadius: 16, elevation: 4,
-    gap: 16,
-  },
+  heading:    { fontSize: 28, fontWeight: '800', color: C.textPrimary, letterSpacing: -0.5, marginBottom: 8 },
+  subheading: { fontSize: 14, color: C.textSecond, marginBottom: 32 },
+  roleLabel:  { color: C.textPrimary, fontWeight: '600' },
+  changeRole: { color: C.accent, textDecorationLine: 'underline' },
 
-  // Field
-  fieldWrap: { gap: 7 },
-  fieldLabel: { fontSize: 12, fontWeight: '600', color: '#64748b', letterSpacing: 0.1 },
+  form: { gap: 12 },
 
-  inputWrap: {
+  inputBox: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#f8f9fb',
-    borderRadius: 12, borderWidth: 1.5, borderColor: '#eef0f4',
-    paddingHorizontal: 14, gap: 10,
+    backgroundColor: C.bgInput,
+    borderRadius: 12,
+    borderWidth: 1, borderColor: C.border,
+    paddingHorizontal: 16,
   },
-  inputWrapFocused: { borderColor: '#f43f5e', backgroundColor: '#fff' },
-
-  inputIcon:        { fontSize: 15, color: '#c8cdd6', lineHeight: 20 },
-  inputIconFocused: { color: '#f43f5e' },
-
+  inputBoxFocused: { borderColor: C.borderFocus },
   input: {
-    flex: 1, fontSize: 15, color: '#0f172a',
-    paddingVertical: Platform.OS === 'ios' ? 14 : 12,
+    flex: 1, fontSize: 15, color: C.textPrimary,
+    paddingVertical: Platform.OS === 'ios' ? 16 : 14,
   },
 
-  // Button
-  btn: {
-    backgroundColor: '#f43f5e', borderRadius: 13,
-    paddingVertical: 15, alignItems: 'center', marginTop: 4,
-    shadowColor: '#f43f5e',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.28, shadowRadius: 12, elevation: 6,
+  eyeIcon:   { width: 20, height: 14, justifyContent: 'center', alignItems: 'center' },
+  eyeCircle: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: C.textSecond },
+  eyeSlash:  {
+    position: 'absolute',
+    width: 18, height: 1.5,
+    backgroundColor: C.textSecond,
+    transform: [{ rotate: '45deg' }],
   },
-  btnDisabled: { backgroundColor: '#fda4af', shadowOpacity: 0 },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+
+  // Role popup
+  overlay: {
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24,
+  },
+  popup: {
+    width: '100%', backgroundColor: C.bgCard,
+    borderRadius: 24, padding: 28, alignItems: 'center',
+    borderWidth: 1, borderColor: C.border,
+  },
+  resyBadge: {
+    backgroundColor: C.accent, paddingHorizontal: 12,
+    paddingVertical: 7, borderRadius: 4, marginBottom: 18,
+  },
+  resyBadgeText: { color: C.white, fontSize: 14, fontWeight: '800', letterSpacing: 1.6 },
+  popupTitle:    { fontSize: 20, fontWeight: '800', color: C.textPrimary, marginBottom: 6 },
+  popupSub:      { fontSize: 13, color: C.textSecond, marginBottom: 24 },
+
+  popupBtn: {
+    width: '100%', flexDirection: 'row', alignItems: 'center',
+    backgroundColor: C.bgInput, borderRadius: 14,
+    borderWidth: 1, borderColor: C.border,
+    padding: 18, marginBottom: 10, gap: 12,
+  },
+  popupBtnContent: { flex: 1 },
+  popupBtnTitle:   { fontSize: 15, fontWeight: '700', color: C.textPrimary, marginBottom: 3 },
+  popupBtnSub:     { fontSize: 12, color: C.textSecond },
+  popupArrow:      { fontSize: 18, color: C.textThird, fontWeight: '300' },
 
   // Footer
-  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 28 },
-  footerText: { fontSize: 14, color: '#94a3b8' },
-  footerLink: { fontSize: 14, color: '#f43f5e', fontWeight: '700' },
+  footer:     { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 32 },
+  footerText: { fontSize: 14, color: C.textSecond },
+  footerLink: { fontSize: 14, color: C.accent, fontWeight: '700' },
+
+  // Bottom bar
+  bottomBar: {
+    paddingHorizontal: 20, paddingVertical: 16,
+    paddingBottom: Platform.OS === 'ios' ? 32 : 16,
+    backgroundColor: C.bg,
+    borderTopWidth: 1, borderTopColor: C.border,
+  },
+  bottomBtn: {
+    backgroundColor: C.textSecond,
+    borderRadius: 14, paddingVertical: 17,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  bottomBtnLoading: { opacity: 0.6 },
+  bottomBtnText: { color: C.bg, fontSize: 16, fontWeight: '800', letterSpacing: 0.1 },
 })

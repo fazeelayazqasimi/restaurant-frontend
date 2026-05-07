@@ -1,24 +1,35 @@
 import React, { useEffect, useRef } from 'react'
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  Platform, Animated, Dimensions, StatusBar
+  Platform, Animated, Dimensions, StatusBar, TextInput
 } from 'react-native'
 
 const { width, height } = Dimensions.get('window')
 
+// ─── Design tokens ────────────────────────────────────────────────────────────
+const C = {
+  bg:         '#1a1a1a',
+  bgCard:     '#242424',
+  bgInput:    '#2a2a2a',
+  border:     '#2e2e2e',
+  accent:     '#f04e37',
+  white:      '#ffffff',
+  textPrimary:'#f0ede8',
+  textSecond: '#8a8580',
+  textThird:  '#4a4744',
+}
+
 export default function LandingScreen({ navigation }) {
   const fadeAnim   = useRef(new Animated.Value(0)).current
-  const slideAnim  = useRef(new Animated.Value(40)).current
-  const scaleAnim  = useRef(new Animated.Value(0.85)).current
-  const slide2Anim = useRef(new Animated.Value(30)).current
+  const slideAnim  = useRef(new Animated.Value(32)).current
   const fade2Anim  = useRef(new Animated.Value(0)).current
+  const slide2Anim = useRef(new Animated.Value(24)).current
 
   useEffect(() => {
     Animated.sequence([
       Animated.parallel([
-        Animated.timing(fadeAnim,  { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(slideAnim, { toValue: 0, duration: 700, useNativeDriver: true }),
-        Animated.timing(scaleAnim, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(fadeAnim,  { toValue: 1, duration: 650, useNativeDriver: true }),
+        Animated.timing(slideAnim, { toValue: 0, duration: 650, useNativeDriver: true }),
       ]),
       Animated.parallel([
         Animated.timing(fade2Anim,  { toValue: 1, duration: 500, useNativeDriver: true }),
@@ -29,71 +40,70 @@ export default function LandingScreen({ navigation }) {
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="light-content" backgroundColor="#f43f5e" />
+      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
 
-      {/* Background decoration */}
-      <View style={s.bgCircle1} />
-      <View style={s.bgCircle2} />
-      <View style={s.bgCircle3} />
+      {/* ── Hero text block ── */}
+      <Animated.View style={[s.heroBlock, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
+        <Text style={s.heroTitle}>Discover{'\n'}Restaurants{'\n'}to Love</Text>
 
-      {/* Top brand */}
-      <Animated.View style={[s.brandRow, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-        <View style={s.brandMark}>
-          <Text style={s.brandMarkText}>T</Text>
+        {/* RESY badge + tagline row */}
+        <View style={s.badgeRow}>
+          <View style={s.resyBadge}>
+            <Text style={s.resyBadgeText}>SEATLY</Text>
+          </View>
+          <Text style={s.tagline}>Right this way</Text>
         </View>
-        <Text style={s.brandName}>TableBook</Text>
       </Animated.View>
 
-      {/* Hero */}
-      <Animated.View style={[s.hero, { opacity: fadeAnim, transform: [{ translateY: slideAnim }, { scale: scaleAnim }] }]}>
-        <View style={s.heroIconWrap}>
-          <Text style={s.heroIcon}>🍽</Text>
+      {/* ── Bottom sheet ── */}
+      <Animated.View style={[s.sheet, { opacity: fade2Anim, transform: [{ translateY: slide2Anim }] }]}>
+        <Text style={s.sheetLabel}>Log In or Sign Up to get started:</Text>
+
+        {/* Phone input row */}
+        <View style={s.phoneRow}>
+          <TouchableOpacity style={s.dialCodeBox} activeOpacity={0.75}>
+            <Text style={s.dialCodeText}>+1</Text>
+          </TouchableOpacity>
+          <View style={s.phoneInputBox}>
+            <TextInput
+              style={s.phoneInput}
+              placeholder="Mobile number"
+              placeholderTextColor={C.textSecond}
+              keyboardType="phone-pad"
+              selectionColor={C.accent}
+            />
+          </View>
         </View>
-        <Text style={s.heroTitle}>Reserve Your{'\n'}Perfect Table</Text>
-        <Text style={s.heroSub}>
-          Discover top restaurants and book your spot instantly — no waiting, no hassle.
-        </Text>
-      </Animated.View>
 
-      {/* Features */}
-      <Animated.View style={[s.features, { opacity: fade2Anim, transform: [{ translateY: slide2Anim }] }]}>
-        <Feature icon="⚡" text="Instant booking confirmation" />
-        <Feature icon="📍" text="Restaurants near you" />
-        <Feature icon="📅" text="Easy date & time selection" />
-      </Animated.View>
+        {/* OR divider */}
+        <View style={s.dividerRow}>
+          <View style={s.dividerLine} />
+          <Text style={s.dividerText}>OR</Text>
+          <View style={s.dividerLine} />
+        </View>
 
-      {/* Buttons */}
-      <Animated.View style={[s.btnGroup, { opacity: fade2Anim, transform: [{ translateY: slide2Anim }] }]}>
+        {/* Continue with Email */}
         <TouchableOpacity
-          style={s.btnPrimary}
-          activeOpacity={0.88}
-          onPress={() => navigation.navigate('Signup')}
-        >
-          <Text style={s.btnPrimaryText}>Get Started</Text>
-          <Text style={s.btnArrow}>→</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={s.btnSecondary}
-          activeOpacity={0.88}
+          style={s.emailBtn}
+          activeOpacity={0.85}
           onPress={() => navigation.navigate('Login')}
         >
-          <Text style={s.btnSecondaryText}>Sign In</Text>
+          {/* Mail icon drawn with Views */}
+          <View style={s.mailIcon}>
+            <View style={s.mailEnvelope} />
+            <View style={s.mailFlapLeft} />
+            <View style={s.mailFlapRight} />
+          </View>
+          <Text style={s.emailBtnText}>Continue with Email</Text>
         </TouchableOpacity>
+
+        <Text style={s.footer}>
+          By continuing, you agree to our{' '}
+          <Text style={s.footerLink}>Terms</Text>
+          {' & '}
+          <Text style={s.footerLink}>Privacy Policy</Text>
+        </Text>
       </Animated.View>
-
-      <Text style={s.footer}>By continuing, you agree to our Terms & Privacy Policy.</Text>
-    </View>
-  )
-}
-
-function Feature({ icon, text }) {
-  return (
-    <View style={s.featureRow}>
-      <View style={s.featureIconWrap}>
-        <Text style={s.featureIcon}>{icon}</Text>
-      </View>
-      <Text style={s.featureText}>{text}</Text>
     </View>
   )
 }
@@ -101,89 +111,184 @@ function Feature({ icon, text }) {
 const s = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#fff8f8',
+    backgroundColor: C.bg,
     paddingHorizontal: 28,
-    paddingTop: Platform.OS === 'ios' ? 64 : 48,
+    paddingTop: Platform.OS === 'ios' ? 72 : 56,
     paddingBottom: 40,
-    overflow: 'hidden',
+    justifyContent: 'space-between',
   },
 
-  bgCircle1: {
-    position: 'absolute', top: -80, right: -80,
-    width: 260, height: 260, borderRadius: 130,
-    backgroundColor: 'rgba(244,63,94,0.07)',
+  // ── Hero ──────────────────────────────────────────────────────────────────
+  heroBlock: {
+    flex: 1,
+    justifyContent: 'flex-start',
+    paddingTop: 8,
   },
-  bgCircle2: {
-    position: 'absolute', bottom: 80, left: -60,
-    width: 200, height: 200, borderRadius: 100,
-    backgroundColor: 'rgba(244,63,94,0.05)',
-  },
-  bgCircle3: {
-    position: 'absolute', top: height * 0.3, right: -40,
-    width: 120, height: 120, borderRadius: 60,
-    backgroundColor: 'rgba(244,63,94,0.04)',
-  },
-
-  brandRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 48,
-  },
-  brandMark: {
-    width: 36, height: 36, borderRadius: 10, backgroundColor: '#f43f5e',
-    justifyContent: 'center', alignItems: 'center',
-    shadowColor: '#f43f5e', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3, shadowRadius: 8, elevation: 6,
-  },
-  brandMarkText: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  brandName: { fontSize: 18, fontWeight: '800', color: '#0f172a', letterSpacing: -0.3 },
-
-  hero: { alignItems: 'center', marginBottom: 40 },
-  heroIconWrap: {
-    width: 90, height: 90, borderRadius: 28,
-    backgroundColor: '#fef2f4',
-    borderWidth: 1.5, borderColor: 'rgba(244,63,94,0.15)',
-    justifyContent: 'center', alignItems: 'center',
-    marginBottom: 24,
-    shadowColor: '#f43f5e', shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12, shadowRadius: 20, elevation: 6,
-  },
-  heroIcon: { fontSize: 40 },
   heroTitle: {
-    fontSize: 34, fontWeight: '800', color: '#0f172a',
-    textAlign: 'center', lineHeight: 42, letterSpacing: -0.8, marginBottom: 16,
+    fontSize: 44,
+    fontWeight: '800',
+    color: C.textPrimary,
+    lineHeight: 52,
+    letterSpacing: -1,
+    marginBottom: 28,
   },
-  heroSub: {
-    fontSize: 15, color: '#64748b', textAlign: 'center',
-    lineHeight: 23, paddingHorizontal: 8,
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  resyBadge: {
+    backgroundColor: C.accent,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 4,
+  },
+  resyBadgeText: {
+    color: C.white,
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 1.6,
+  },
+  tagline: {
+    color: C.accent,
+    fontSize: 22,
+    fontStyle: 'italic',
+    fontWeight: '400',
+    letterSpacing: 0.2,
   },
 
-  features: { marginBottom: 36, gap: 14 },
-  featureRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  featureIconWrap: {
-    width: 38, height: 38, borderRadius: 11,
-    backgroundColor: '#fef2f4',
-    borderWidth: 1, borderColor: 'rgba(244,63,94,0.12)',
-    justifyContent: 'center', alignItems: 'center',
+  // ── Bottom sheet ──────────────────────────────────────────────────────────
+  sheet: {
+    gap: 14,
   },
-  featureIcon: { fontSize: 17 },
-  featureText: { fontSize: 14, color: '#334155', fontWeight: '500', flex: 1 },
-
-  btnGroup: { gap: 12, marginBottom: 24 },
-  btnPrimary: {
-    backgroundColor: '#f43f5e', borderRadius: 14,
-    paddingVertical: 16, flexDirection: 'row',
-    alignItems: 'center', justifyContent: 'center', gap: 8,
-    shadowColor: '#f43f5e', shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3, shadowRadius: 14, elevation: 8,
+  sheetLabel: {
+    fontSize: 14,
+    color: C.textSecond,
+    marginBottom: 2,
+    fontWeight: '400',
   },
-  btnPrimaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  btnArrow: { color: 'rgba(255,255,255,0.8)', fontSize: 18, lineHeight: 22 },
 
-  btnSecondary: {
-    backgroundColor: '#fff', borderRadius: 14,
-    paddingVertical: 15, alignItems: 'center',
-    borderWidth: 1.5, borderColor: '#eef0f4',
+  // Phone row
+  phoneRow: {
+    flexDirection: 'row',
+    gap: 10,
   },
-  btnSecondaryText: { color: '#0f172a', fontSize: 16, fontWeight: '600' },
+  dialCodeBox: {
+    backgroundColor: C.bgInput,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 62,
+  },
+  dialCodeText: {
+    color: C.textPrimary,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  phoneInputBox: {
+    flex: 1,
+    backgroundColor: C.bgInput,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+  },
+  phoneInput: {
+    color: C.textPrimary,
+    fontSize: 15,
+    paddingVertical: 16,
+  },
 
-  footer: { fontSize: 11, color: '#b0bec5', textAlign: 'center', lineHeight: 16 },
+  // OR divider
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginVertical: 2,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: C.border,
+  },
+  dividerText: {
+    color: C.textThird,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1.2,
+  },
+
+  // Email button
+  emailBtn: {
+    backgroundColor: C.bgCard,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingVertical: 17,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  emailBtnText: {
+    color: C.textPrimary,
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.1,
+  },
+
+  // Mail icon (drawn with Views — no emoji)
+  mailIcon: {
+    width: 20,
+    height: 14,
+    position: 'relative',
+  },
+  mailEnvelope: {
+    position: 'absolute',
+    top: 0, left: 0,
+    width: 20,
+    height: 14,
+    borderRadius: 3,
+    borderWidth: 1.5,
+    borderColor: C.textPrimary,
+  },
+  mailFlapLeft: {
+    position: 'absolute',
+    top: 0, left: 0,
+    width: 10,
+    height: 8,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: C.textPrimary,
+    transform: [{ skewY: '30deg' }, { translateY: -2 }],
+  },
+  mailFlapRight: {
+    position: 'absolute',
+    top: 0, right: 0,
+    width: 10,
+    height: 8,
+    borderLeftWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: C.textPrimary,
+    transform: [{ skewY: '-30deg' }, { translateY: -2 }],
+  },
+
+  // Footer
+  footer: {
+    fontSize: 11,
+    color: C.textThird,
+    textAlign: 'center',
+    lineHeight: 17,
+    marginTop: 4,
+  },
+  footerLink: {
+    color: C.textSecond,
+    textDecorationLine: 'underline',
+  },
 })

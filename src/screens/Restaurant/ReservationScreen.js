@@ -18,9 +18,10 @@ export default function ReservationScreen({ route, navigation }) {
     for (let i = 1; i <= 7; i++) {
       const d = new Date()
       d.setDate(d.getDate() + i)
-      const formatted = d.toISOString().split('T')[0]
-      const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-      days.push({ value: formatted, label })
+      const value      = d.toISOString().split('T')[0]
+      const label      = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+      const displayDay = i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short' })
+      days.push({ value, label, displayDay })
     }
     return days
   }
@@ -36,10 +37,7 @@ export default function ReservationScreen({ route, navigation }) {
     if (!time) return Alert.alert('Select Time', 'Please choose a time slot.')
     try {
       setLoading(true)
-      await api.post('/reservations', {
-        restaurantId: restaurant.id,
-        date, time, guests,
-      })
+      await api.post('/reservations', { restaurantId: restaurant.id, date, time, guests })
       Alert.alert(
         'Reservation Confirmed',
         `Your table at ${restaurant.name} is booked for ${date} at ${time}.`,
@@ -64,7 +62,7 @@ export default function ReservationScreen({ route, navigation }) {
         </View>
         <View style={s.headerInfo}>
           <Text style={s.headerName}>{restaurant.name}</Text>
-          <Text style={s.headerLocation}>◎  {restaurant.location}</Text>
+          <Text style={s.headerLocation}>{restaurant.location}</Text>
         </View>
       </View>
 
@@ -72,7 +70,7 @@ export default function ReservationScreen({ route, navigation }) {
 
         {/* Date */}
         <View style={s.section}>
-          <SectionLabel text="Select Date" />
+          <Text style={s.sectionLabel}>Date</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.datesRow}>
             {days.map(day => {
               const parts = day.label.split(' ')
@@ -83,7 +81,7 @@ export default function ReservationScreen({ route, navigation }) {
                   onPress={() => setDate(day.value)}
                   activeOpacity={0.8}
                 >
-                  <Text style={[s.dateDay, date === day.value && s.dateLabelActive]}>{parts[0]}</Text>
+                  <Text style={[s.dateDay, date === day.value && s.dateLabelActive]}>{day.displayDay}</Text>
                   <Text style={[s.dateNum, date === day.value && s.dateLabelActive]}>{parts[2]}</Text>
                   <Text style={[s.dateMon, date === day.value && s.dateLabelActive]}>{parts[1]}</Text>
                 </TouchableOpacity>
@@ -94,7 +92,7 @@ export default function ReservationScreen({ route, navigation }) {
 
         {/* Time */}
         <View style={s.section}>
-          <SectionLabel text="Select Time" />
+          <Text style={s.sectionLabel}>Time</Text>
           <View style={s.timeGrid}>
             {timeSlots.map(slot => (
               <TouchableOpacity
@@ -111,7 +109,7 @@ export default function ReservationScreen({ route, navigation }) {
 
         {/* Guests */}
         <View style={s.section}>
-          <SectionLabel text="Number of Guests" />
+          <Text style={s.sectionLabel}>Guests</Text>
           <View style={s.guestRow}>
             <TouchableOpacity
               style={[s.guestBtn, guests <= 1 && s.guestBtnDim]}
@@ -139,10 +137,10 @@ export default function ReservationScreen({ route, navigation }) {
           <View style={s.summary}>
             <Text style={s.summaryTitle}>Booking Summary</Text>
             <View style={s.summaryDivider} />
-            <SummaryRow icon="▤" label="Restaurant" value={restaurant.name} />
-            <SummaryRow icon="◫" label="Date"       value={date} />
-            <SummaryRow icon="◷" label="Time"       value={time} />
-            <SummaryRow icon="◉" label="Guests"     value={`${guests} ${guests === 1 ? 'person' : 'people'}`} />
+            <SummaryRow label="Restaurant" value={restaurant.name} />
+            <SummaryRow label="Date"       value={date} />
+            <SummaryRow label="Time"       value={time} />
+            <SummaryRow label="Guests"     value={`${guests} ${guests === 1 ? 'person' : 'people'}`} />
           </View>
         ) : (
           <View style={s.summaryPlaceholder}>
@@ -168,19 +166,9 @@ export default function ReservationScreen({ route, navigation }) {
   )
 }
 
-function SectionLabel({ text }) {
-  return (
-    <View style={s.labelRow}>
-      <View style={s.labelDash} />
-      <Text style={s.labelText}>{text}</Text>
-    </View>
-  )
-}
-
-function SummaryRow({ icon, label, value }) {
+function SummaryRow({ label, value }) {
   return (
     <View style={s.summaryRow}>
-      <Text style={s.summaryIcon}>{icon}</Text>
       <Text style={s.summaryLabel}>{label}</Text>
       <Text style={s.summaryValue}>{value}</Text>
     </View>
@@ -188,93 +176,70 @@ function SummaryRow({ icon, label, value }) {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f5f4f0' },
+  root: { flex: 1, backgroundColor: '#1a1a1a' },
 
   header: {
-    backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 20, paddingVertical: 16, gap: 14,
-    borderBottomWidth: 1, borderBottomColor: '#eef0f4',
+    backgroundColor: '#242424',
+    flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 56 : 40,
+    paddingBottom: 20, gap: 14,
+    borderBottomWidth: 1, borderBottomColor: '#2e2e2e',
   },
   headerLetter: {
-    width: 52, height: 52, borderRadius: 15,
-    backgroundColor: '#fef2f4',
-    borderWidth: 1, borderColor: 'rgba(244,63,94,0.12)',
+    width: 52, height: 52, borderRadius: 14,
+    backgroundColor: '#2e2e2e', borderWidth: 1, borderColor: '#383838',
     justifyContent: 'center', alignItems: 'center',
   },
-  headerLetterText: { fontSize: 24, fontWeight: '800', color: 'rgba(244,63,94,0.28)' },
-  headerInfo:    { flex: 1 },
-  headerName:    { fontSize: 17, fontWeight: '800', color: '#0f172a', letterSpacing: -0.2, marginBottom: 4 },
-  headerLocation:{ fontSize: 13, color: '#94a3b8' },
+  headerLetterText: { fontSize: 24, fontWeight: '800', color: '#f04e37' },
+  headerInfo:       { flex: 1 },
+  headerName:       { fontSize: 17, fontWeight: '800', color: '#ffffff', letterSpacing: -0.2, marginBottom: 4 },
+  headerLocation:   { fontSize: 13, color: '#666666' },
 
-  body: { padding: 20 },
-
-  section:   { marginTop: 24 },
-  labelRow:  { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
-  labelDash: { width: 20, height: 2.5, backgroundColor: '#f43f5e', borderRadius: 2 },
-  labelText: { fontSize: 11, fontWeight: '700', color: '#0f172a', letterSpacing: 0.1, textTransform: 'uppercase' },
+  body:         { padding: 20 },
+  section:      { marginTop: 28 },
+  sectionLabel: { fontSize: 11, fontWeight: '700', color: '#f04e37', letterSpacing: 1.4, textTransform: 'uppercase', marginBottom: 14 },
 
   datesRow: { gap: 10, paddingBottom: 4 },
   dateCard: {
-    backgroundColor: '#fff', borderRadius: 14,
+    backgroundColor: '#242424', borderRadius: 12,
     paddingVertical: 12, paddingHorizontal: 14,
-    alignItems: 'center', borderWidth: 1.5, borderColor: '#eef0f4',
+    alignItems: 'center', borderWidth: 1, borderColor: '#2e2e2e',
     minWidth: 64, gap: 2,
   },
-  dateCardActive: { backgroundColor: '#f43f5e', borderColor: '#f43f5e' },
-  dateDay:        { fontSize: 11, fontWeight: '600', color: '#94a3b8' },
-  dateNum:        { fontSize: 20, fontWeight: '800', color: '#0f172a', letterSpacing: -0.3 },
-  dateMon:        { fontSize: 11, color: '#94a3b8' },
-  dateLabelActive:{ color: '#fff' },
+  dateCardActive:  { backgroundColor: '#f04e37', borderColor: '#f04e37' },
+  dateDay:         { fontSize: 11, fontWeight: '600', color: '#666666' },
+  dateNum:         { fontSize: 20, fontWeight: '800', color: '#ffffff', letterSpacing: -0.3 },
+  dateMon:         { fontSize: 11, color: '#666666' },
+  dateLabelActive: { color: '#ffffff' },
 
-  timeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  timeChip: {
-    backgroundColor: '#fff', borderRadius: 10,
-    paddingVertical: 10, paddingHorizontal: 18,
-    borderWidth: 1.5, borderColor: '#eef0f4',
-  },
-  timeChipActive:     { backgroundColor: '#f43f5e', borderColor: '#f43f5e' },
-  timeChipText:       { fontSize: 14, fontWeight: '600', color: '#64748b' },
-  timeChipTextActive: { color: '#fff' },
+  timeGrid:           { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  timeChip:           { backgroundColor: '#242424', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 18, borderWidth: 1, borderColor: '#2e2e2e' },
+  timeChipActive:     { backgroundColor: '#f04e37', borderColor: '#f04e37' },
+  timeChipText:       { fontSize: 14, fontWeight: '600', color: '#888888' },
+  timeChipTextActive: { color: '#ffffff' },
 
-  guestRow:     { flexDirection: 'row', alignItems: 'center', gap: 24 },
-  guestBtn: {
-    width: 46, height: 46, borderRadius: 14, backgroundColor: '#f43f5e',
-    justifyContent: 'center', alignItems: 'center',
-    shadowColor: '#f43f5e', shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25, shadowRadius: 8, elevation: 4,
-  },
-  guestBtnDim:  { backgroundColor: '#fecdd3', shadowOpacity: 0 },
-  guestBtnText: { color: '#fff', fontSize: 22, fontWeight: '700', lineHeight: 26 },
+  guestRow:       { flexDirection: 'row', alignItems: 'center', gap: 28 },
+  guestBtn:       { width: 46, height: 46, borderRadius: 13, backgroundColor: '#f04e37', justifyContent: 'center', alignItems: 'center' },
+  guestBtnDim:    { backgroundColor: '#2e2e2e' },
+  guestBtnText:   { color: '#ffffff', fontSize: 22, fontWeight: '700', lineHeight: 26 },
   guestCountWrap: { alignItems: 'center', gap: 2 },
-  guestCount:     { fontSize: 32, fontWeight: '800', color: '#0f172a', letterSpacing: -0.5 },
-  guestCountSub:  { fontSize: 12, color: '#94a3b8' },
+  guestCount:     { fontSize: 32, fontWeight: '800', color: '#ffffff', letterSpacing: -0.5 },
+  guestCountSub:  { fontSize: 12, color: '#666666' },
 
   summary: {
-    backgroundColor: '#fff', borderRadius: 18, padding: 20,
-    marginTop: 28, borderWidth: 1, borderColor: '#eef0f4',
-    shadowColor: '#64748b', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06, shadowRadius: 8, elevation: 2,
+    backgroundColor: '#242424', borderRadius: 16, padding: 20,
+    marginTop: 28, borderWidth: 1, borderColor: '#2e2e2e',
   },
-  summaryTitle:   { fontSize: 13, fontWeight: '700', color: '#0f172a', textTransform: 'uppercase', letterSpacing: 0.1 },
-  summaryDivider: { height: 1, backgroundColor: '#f0f2f5', marginVertical: 14 },
-  summaryRow:     { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  summaryIcon:    { fontSize: 14, color: '#f43f5e', width: 18, textAlign: 'center', lineHeight: 20 },
-  summaryLabel:   { fontSize: 13, color: '#94a3b8', width: 80 },
-  summaryValue:   { fontSize: 13, fontWeight: '600', color: '#0f172a', flex: 1 },
+  summaryTitle:   { fontSize: 11, fontWeight: '700', color: '#f04e37', textTransform: 'uppercase', letterSpacing: 1.2 },
+  summaryDivider: { height: 1, backgroundColor: '#2e2e2e', marginVertical: 14 },
+  summaryRow:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  summaryLabel:   { fontSize: 13, color: '#666666' },
+  summaryValue:   { fontSize: 13, fontWeight: '600', color: '#ffffff', flex: 1, textAlign: 'right' },
 
-  summaryPlaceholder: {
-    backgroundColor: '#fff', borderRadius: 18, padding: 20,
-    marginTop: 28, borderWidth: 1, borderColor: '#eef0f4', alignItems: 'center',
-  },
-  summaryPlaceholderText: { fontSize: 13, color: '#b0bec5', textAlign: 'center', lineHeight: 20 },
+  summaryPlaceholder:     { backgroundColor: '#242424', borderRadius: 16, padding: 20, marginTop: 28, borderWidth: 1, borderColor: '#2e2e2e', alignItems: 'center' },
+  summaryPlaceholderText: { fontSize: 13, color: '#555555', textAlign: 'center', lineHeight: 20 },
 
-  confirmBtn: {
-    backgroundColor: '#f43f5e', borderRadius: 14,
-    paddingVertical: 16, alignItems: 'center',
-    marginTop: 24, marginBottom: 44,
-    shadowColor: '#f43f5e', shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.28, shadowRadius: 12, elevation: 6,
-  },
-  confirmBtnDim:  { backgroundColor: '#fecdd3', shadowOpacity: 0 },
-  confirmBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  confirmBtn:     { backgroundColor: '#f04e37', borderRadius: 12, paddingVertical: 17, alignItems: 'center', marginTop: 24, marginBottom: 48 },
+  confirmBtnDim:  { backgroundColor: '#2e2e2e' },
+  confirmBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '700', letterSpacing: 0.1 },
 })
