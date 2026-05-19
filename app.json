@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Seatly",
+    "name": "My Table",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -13,7 +13,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.fazeelayazq.mobile",
+      "bundleIdentifier": "com.mihwardigital.mobile",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -25,7 +25,7 @@
         "backgroundImage": "./assets/bt.png",
         "monochromeImage": "./assets/bt.png"
       },
-      "package": "com.fazeelayazq.mobile"
+      "package": "com.mihwardigital.mobile"
     },
     "web": {
       "favicon": "./assets/bt.png",
@@ -37,11 +37,11 @@
     "runtimeVersion": {
       "policy": "appVersion"
     },
+    "owner": "mihwardigital",
     "extra": {
       "eas": {
-        "projectId": "b006e5ab-738e-4f73-b83f-c783f94c001a"
+        "projectId": "b0ca7ae4-0be8-4921-9525-fcfbf067361b"
       }
-    },
-    "owner": "fazeelayaz"
+    }
   }
 }

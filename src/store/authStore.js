@@ -13,22 +13,41 @@ export const onAuthChange = (fn) => {
 const notifyAll = () => listeners.forEach(fn => fn())
 
 export const saveAuth = async (token, user) => {
-  await AsyncStorage.setItem('token', token)
-  await AsyncStorage.setItem('user', JSON.stringify(user))
-  notifyAll()
+  try {
+    // Pehle dono save karo SAATH MEIN — phir notify karo
+    await AsyncStorage.multiSet([
+      ['token', token],
+      ['user', JSON.stringify(user)]
+    ])
+    notifyAll()  // ✅ Ab dono save ho chuke hain
+  } catch (e) {
+    console.log('saveAuth error:', e)
+    throw e
+  }
 }
 
 export const getToken = async () => {
-  return await AsyncStorage.getItem('token')
+  try {
+    return await AsyncStorage.getItem('token')
+  } catch (e) {
+    return null
+  }
 }
 
 export const getUser = async () => {
-  const user = await AsyncStorage.getItem('user')
-  return user ? JSON.parse(user) : null
+  try {
+    const user = await AsyncStorage.getItem('user')
+    return user ? JSON.parse(user) : null
+  } catch (e) {
+    return null
+  }
 }
 
 export const removeAuth = async () => {
-  await AsyncStorage.removeItem('token')
-  await AsyncStorage.removeItem('user')
-  notifyAll()
+  try {
+    await AsyncStorage.multiRemove(['token', 'user'])
+    notifyAll()
+  } catch (e) {
+    console.log('removeAuth error:', e)
+  }
 }

@@ -6,7 +6,6 @@ import {
 
 const { width, height } = Dimensions.get('window')
 
-// ─── Design tokens ────────────────────────────────────────────────────────────
 const C = {
   bg:         '#1a1a1a',
   bgCard:     '#242424',
@@ -42,28 +41,31 @@ export default function LandingScreen({ navigation }) {
     <View style={s.root}>
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
 
-      {/* ── Hero text block ── */}
       <Animated.View style={[s.heroBlock, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
         <Text style={s.heroTitle}>Discover{'\n'}Restaurants{'\n'}to Love</Text>
 
-        {/* RESY badge + tagline row */}
         <View style={s.badgeRow}>
           <View style={s.resyBadge}>
-            <Text style={s.resyBadgeText}>SEATLY</Text>
+            <Text style={s.resyBadgeText}>My Table</Text>
           </View>
           <Text style={s.tagline}>Right this way</Text>
         </View>
       </Animated.View>
 
-      {/* ── Bottom sheet ── */}
       <Animated.View style={[s.sheet, { opacity: fade2Anim, transform: [{ translateY: slide2Anim }] }]}>
         <Text style={s.sheetLabel}>Log In or Sign Up to get started:</Text>
 
-        {/* Phone input row */}
         <View style={s.phoneRow}>
-          <TouchableOpacity style={s.dialCodeBox} activeOpacity={0.75}>
-            <Text style={s.dialCodeText}>+1</Text>
-          </TouchableOpacity>
+          <View style={s.dialCodeBox}>
+            <TextInput
+              style={s.dialCodeInput}
+              placeholder="+1"
+              placeholderTextColor={C.textSecond}
+              keyboardType="phone-pad"
+              selectionColor={C.accent}
+              maxLength={4}
+            />
+          </View>
           <View style={s.phoneInputBox}>
             <TextInput
               style={s.phoneInput}
@@ -71,24 +73,23 @@ export default function LandingScreen({ navigation }) {
               placeholderTextColor={C.textSecond}
               keyboardType="phone-pad"
               selectionColor={C.accent}
+              returnKeyType="done"
+              onSubmitEditing={() => navigation.navigate('Login')}
             />
           </View>
         </View>
 
-        {/* OR divider */}
         <View style={s.dividerRow}>
           <View style={s.dividerLine} />
           <Text style={s.dividerText}>OR</Text>
           <View style={s.dividerLine} />
         </View>
 
-        {/* Continue with Email */}
         <TouchableOpacity
           style={s.emailBtn}
           activeOpacity={0.85}
           onPress={() => navigation.navigate('Login')}
         >
-          {/* Mail icon drawn with Views */}
           <View style={s.mailIcon}>
             <View style={s.mailEnvelope} />
             <View style={s.mailFlapLeft} />
@@ -118,7 +119,6 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  // ── Hero ──────────────────────────────────────────────────────────────────
   heroBlock: {
     flex: 1,
     justifyContent: 'flex-start',
@@ -157,7 +157,6 @@ const s = StyleSheet.create({
     letterSpacing: 0.2,
   },
 
-  // ── Bottom sheet ──────────────────────────────────────────────────────────
   sheet: {
     gap: 14,
   },
@@ -168,7 +167,6 @@ const s = StyleSheet.create({
     fontWeight: '400',
   },
 
-  // Phone row
   phoneRow: {
     flexDirection: 'row',
     gap: 10,
@@ -178,16 +176,18 @@ const s = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: C.border,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingHorizontal: 12,
     justifyContent: 'center',
     alignItems: 'center',
     minWidth: 62,
   },
-  dialCodeText: {
+  dialCodeInput: {
     color: C.textPrimary,
     fontSize: 15,
     fontWeight: '600',
+    paddingVertical: 16,
+    textAlign: 'center',
+    minWidth: 38,
   },
   phoneInputBox: {
     flex: 1,
@@ -204,7 +204,6 @@ const s = StyleSheet.create({
     paddingVertical: 16,
   },
 
-  // OR divider
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -223,7 +222,6 @@ const s = StyleSheet.create({
     letterSpacing: 1.2,
   },
 
-  // Email button
   emailBtn: {
     backgroundColor: C.bgCard,
     borderRadius: 12,
@@ -243,7 +241,6 @@ const s = StyleSheet.create({
     letterSpacing: 0.1,
   },
 
-  // Mail icon (drawn with Views — no emoji)
   mailIcon: {
     width: 20,
     height: 14,
@@ -279,7 +276,6 @@ const s = StyleSheet.create({
     transform: [{ skewY: '-30deg' }, { translateY: -2 }],
   },
 
-  // Footer
   footer: {
     fontSize: 11,
     color: C.textThird,

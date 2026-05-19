@@ -34,7 +34,6 @@ const MINUTES = ['00', '15', '30', '45']
 function TimePicker({ value, slots, onChange, locked }) {
   const [open, setOpen] = useState(false)
 
-  // If locked (pre-selected from HomeScreen), show value but disable interaction
   if (locked) {
     return (
       <View style={tp.wrap}>
@@ -43,7 +42,6 @@ function TimePicker({ value, slots, onChange, locked }) {
             <Text style={tp.triggerMeta}>TIME SELECTED</Text>
             <Text style={tp.triggerVal}>{value}</Text>
           </View>
-          {/* Green check badge */}
           <View style={tp.lockedBadge}>
             <Text style={tp.lockedBadgeTxt}>✓ Set</Text>
           </View>
@@ -51,11 +49,7 @@ function TimePicker({ value, slots, onChange, locked }) {
         <Text style={tp.lockedHint}>Time was selected from the previous screen. Tap below to change.</Text>
         <TouchableOpacity
           style={tp.changeBtn}
-          onPress={() => {
-            // Allow user to override the pre-selected time
-            // We pass null back to unlock
-            onChange(null)
-          }}
+          onPress={() => onChange(null)}
           activeOpacity={0.75}
         >
           <Text style={tp.changeBtnTxt}>Change Time</Text>
@@ -64,19 +58,16 @@ function TimePicker({ value, slots, onChange, locked }) {
     )
   }
 
-  // derive hour / minute from current value
   const parts = (value || '').split(':')
   const selH  = parts[0] || null
   const selM  = parts[1] || '00'
 
-  // unique sorted hours from slots
   const hours = [...new Set(slots.map(s => s.split(':')[0]))].sort()
 
   const select = (h, m) => { onChange(`${h}:${m}`); setOpen(false) }
 
   return (
     <View style={tp.wrap}>
-      {/* ── Trigger ── */}
       <TouchableOpacity
         style={[tp.trigger, open && tp.triggerOpen]}
         onPress={() => setOpen(v => !v)}
@@ -94,11 +85,8 @@ function TimePicker({ value, slots, onChange, locked }) {
         </View>
       </TouchableOpacity>
 
-      {/* ── Dropdown Panel ── */}
       {open && (
         <View style={tp.panel}>
-
-          {/* Hour row */}
           <Text style={tp.colHead}>HOUR</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={tp.hourScroll}>
             <View style={tp.hourRow}>
@@ -117,7 +105,6 @@ function TimePicker({ value, slots, onChange, locked }) {
             </View>
           </ScrollView>
 
-          {/* Minute row — only show if hour selected */}
           {selH && (
             <>
               <View style={tp.separator} />
@@ -143,7 +130,6 @@ function TimePicker({ value, slots, onChange, locked }) {
             </>
           )}
 
-          {/* Quick popular slots */}
           <View style={tp.separator} />
           <Text style={tp.colHead}>POPULAR</Text>
           <View style={tp.quickRow}>
@@ -268,7 +254,6 @@ function SuccessModal({ visible, restaurant, date, time, guests, table, onClose 
       <Animated.View style={[sm.backdrop, { opacity }]}>
         <Animated.View style={[sm.card, { transform: [{ scale }] }]}>
 
-          {/* tick */}
           <View style={sm.iconWrap}>
             <View style={sm.iconCircle}>
               <Text style={sm.iconTick}>✓</Text>
@@ -324,8 +309,6 @@ export default function ReservationScreen({ route, navigation }) {
   const [tablesLoading, setTablesLoading]   = useState(false)
   const [successVisible, setSuccessVisible] = useState(false)
 
-  // Track whether the time is currently "locked" (came pre-selected from HomeScreen)
-  // If user taps "Change Time", we unlock it so they can pick manually
   const [timeLocked, setTimeLocked] = useState(!!preSelectedTime)
 
   const generateTimeSlots = () => {
@@ -364,12 +347,26 @@ export default function ReservationScreen({ route, navigation }) {
     if (date && time) fetchAvailableTables()
   }, [date, time])
 
+  // Re-run auto-select when guests count changes and tables are already loaded
+  useEffect(() => {
+    if (tables.length > 0) {
+      const autoTable = tables.find(t => t.capacity >= guests)
+      setSelectedTable(autoTable || null)
+    }
+  }, [guests])
+
   const fetchAvailableTables = async () => {
     try {
       setTablesLoading(true)
       setSelectedTable(null)
       const res = await api.get(`/tables/available/${restaurant.id}?date=${date}&time=${time}`)
-      setTables(res.data.tables || [])
+      const available = res.data.tables || []
+      setTables(available)
+
+      // ✅ Auto-select: guests ke liye fit pehli table
+      const autoTable = available.find(t => t.capacity >= guests)
+      if (autoTable) setSelectedTable(autoTable)
+
     } catch {
       setTables([])
     } finally {
@@ -379,7 +376,7 @@ export default function ReservationScreen({ route, navigation }) {
 
   const handleBookingRequest = async () => {
     if (!date || !time || !selectedTable) {
-      Alert.alert('Incomplete', 'Please select date, time, and a table.')
+      Alert.alert('Incomplete', 'Please select date and time. No suitable table found.')
       return
     }
     try {
@@ -403,10 +400,8 @@ export default function ReservationScreen({ route, navigation }) {
     navigation.goBack()
   }
 
-  // Called by TimePicker when user taps "Change Time"
   const handleTimeChange = (newTime) => {
     if (newTime === null) {
-      // Unlock — user wants to manually pick
       setTimeLocked(false)
       setTime('')
     } else {
@@ -444,7 +439,6 @@ export default function ReservationScreen({ route, navigation }) {
               style={[s.dateCard, date === day.value && s.dateCardActive]}
               onPress={() => {
                 setDate(day.value)
-                // Don't reset time if it's locked (pre-selected)
                 if (!timeLocked) setTime('')
               }}
               activeOpacity={0.8}
@@ -456,7 +450,7 @@ export default function ReservationScreen({ route, navigation }) {
           ))}
         </ScrollView>
 
-        {/* ── Time — shows locked state if pre-selected, picker if not ── */}
+        {/* ── Time ── */}
         <SectionTitle label="Choose Time" />
         <TimePicker
           value={time}
@@ -488,53 +482,21 @@ export default function ReservationScreen({ route, navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* ── Tables ── */}
+        {/* ── Tables — sirf loading/error show karo, selection UI nahi ── */}
         {date && time && (
-          <>
-            <SectionTitle label="Select Table" />
-            {tablesLoading ? (
-              <ActivityIndicator color={ACCENT} style={{ marginVertical: 24 }} />
-            ) : tables.length === 0 ? (
-              <View style={s.emptyBox}>
-                <Text style={s.emptyTitle}>No tables available</Text>
-                <Text style={s.emptySub}>Try a different date or time slot</Text>
-              </View>
-            ) : (
-              <>
-                <View style={s.availBadge}>
-                  <View style={s.availDot} />
-                  <Text style={s.availTxt}>{tables.length} tables available for {time}</Text>
-                </View>
-                <View style={s.tableGrid}>
-                  {tables.map(table => {
-                    const tooSmall   = table.capacity < guests
-                    const isSelected = selectedTable?.id === table.id
-                    return (
-                      <TouchableOpacity
-                        key={table.id}
-                        style={[s.tableCard, isSelected && s.tableCardOn, tooSmall && s.tableCardDim]}
-                        onPress={() => {
-                          if (tooSmall) {
-                            Alert.alert('Too Small', `Table fits ${table.capacity} guests, you need ${guests}.`)
-                            return
-                          }
-                          setSelectedTable(table)
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={[s.tableNum, isSelected && s.tableNumOn]}>{table.tableNumber}</Text>
-                        <Text style={[s.tableSeats, isSelected && s.tableSeatsOn]}>
-                          {table.capacity} guests
-                        </Text>
-                        {tooSmall && <Text style={s.tableTooSmall}>small</Text>}
-                        {isSelected && <View style={s.tableCheck}><Text style={s.tableCheckTxt}>✓</Text></View>}
-                      </TouchableOpacity>
-                    )
-                  })}
-                </View>
-              </>
-            )}
-          </>
+          tablesLoading ? (
+            <ActivityIndicator color={ACCENT} style={{ marginVertical: 24 }} />
+          ) : tables.length === 0 ? (
+            <View style={s.emptyBox}>
+              <Text style={s.emptyTitle}>No tables available</Text>
+              <Text style={s.emptySub}>Try a different date or time slot</Text>
+            </View>
+          ) : !selectedTable ? (
+            <View style={s.emptyBox}>
+              <Text style={s.emptyTitle}>No suitable table found</Text>
+              <Text style={s.emptySub}>Try reducing the number of guests</Text>
+            </View>
+          ) : null
         )}
 
         {/* ── Summary ── */}
@@ -550,7 +512,7 @@ export default function ReservationScreen({ route, navigation }) {
           </View>
         ) : (
           <View style={s.summaryEmpty}>
-            <Text style={s.summaryEmptyTxt}>Select date, time and table{'\n'}to see your booking summary.</Text>
+            <Text style={s.summaryEmptyTxt}>Select date and time{'\n'}to see your booking summary.</Text>
           </View>
         )}
 
@@ -657,42 +619,11 @@ const s = StyleSheet.create({
   guestNum:    { fontSize: 36, fontWeight: '900', color: TXT, letterSpacing: -1 },
   guestSub:    { fontSize: 12, color: MUTED },
 
-  availBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    marginHorizontal: 20, marginBottom: 14,
-    backgroundColor: '#1a2a1a', borderRadius: 10,
-    paddingHorizontal: 14, paddingVertical: 10,
-    borderWidth: 1, borderColor: '#2a3a2a',
-  },
-  availDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4CAF50' },
-  availTxt: { fontSize: 13, fontWeight: '600', color: '#88cc88' },
-
-  tableGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20 },
-  tableCard: {
-    backgroundColor: CARD, borderRadius: 14,
-    padding: 16, alignItems: 'center',
-    borderWidth: 1, borderColor: BORDER,
-    width: (SW - 64) / 3, position: 'relative',
-  },
-  tableCardOn:  { backgroundColor: ACCENT + '22', borderColor: ACCENT },
-  tableCardDim: { opacity: 0.35 },
-  tableNum:     { fontSize: 16, fontWeight: '900', color: TXT, marginBottom: 4 },
-  tableNumOn:   { color: ACCENT },
-  tableSeats:   { fontSize: 11, fontWeight: '600', color: MUTED },
-  tableSeatsOn: { color: ACCENT + 'cc' },
-  tableTooSmall:{ fontSize: 9, fontWeight: '700', color: '#555', marginTop: 3, textTransform: 'uppercase' },
-  tableCheck: {
-    position: 'absolute', top: 6, right: 6,
-    width: 18, height: 18, borderRadius: 9,
-    backgroundColor: ACCENT,
-    justifyContent: 'center', alignItems: 'center',
-  },
-  tableCheckTxt: { fontSize: 10, color: '#fff', fontWeight: '800' },
-
   emptyBox: {
     backgroundColor: CARD, borderRadius: 16,
     padding: 32, alignItems: 'center',
-    marginHorizontal: 20, borderWidth: 1, borderColor: BORDER,
+    marginHorizontal: 20, marginTop: 16,
+    borderWidth: 1, borderColor: BORDER,
   },
   emptyTitle: { fontSize: 15, fontWeight: '700', color: TXT },
   emptySub:   { fontSize: 13, color: MUTED, marginTop: 4 },

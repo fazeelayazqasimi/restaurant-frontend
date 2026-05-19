@@ -30,13 +30,10 @@ const C = {
   textThird:  '#4a4744',
 }
 
-// ── Tab icons drawn with Views — no emoji, no library ─────────────────────────
-
 function ExploreIcon({ active }) {
   const c = active ? C.accent : C.textThird
   return (
     <View style={{ width: 22, height: 22, justifyContent: 'center', alignItems: 'center' }}>
-      {/* simple compass / location pin shape */}
       <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: c }} />
       <View style={{ position: 'absolute', bottom: 0, width: 2, height: 6, backgroundColor: c, borderRadius: 1 }} />
     </View>
@@ -47,7 +44,6 @@ function BookingsIcon({ active }) {
   const c = active ? C.accent : C.textThird
   return (
     <View style={{ width: 22, height: 22, justifyContent: 'center', alignItems: 'center', gap: 3 }}>
-      {/* three horizontal lines = list */}
       <View style={{ width: 16, height: 1.5, backgroundColor: c, borderRadius: 1 }} />
       <View style={{ width: 12, height: 1.5, backgroundColor: c, borderRadius: 1 }} />
       <View style={{ width: 16, height: 1.5, backgroundColor: c, borderRadius: 1 }} />
@@ -59,15 +55,11 @@ function ProfileIcon({ active }) {
   const c = active ? C.accent : C.textThird
   return (
     <View style={{ width: 22, height: 22, justifyContent: 'center', alignItems: 'center' }}>
-      {/* head */}
       <View style={{ position: 'absolute', top: 1, width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.5, borderColor: c }} />
-      {/* shoulders arc */}
       <View style={{ position: 'absolute', bottom: 0, width: 16, height: 8, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderWidth: 1.5, borderColor: c, borderBottomWidth: 0 }} />
     </View>
   )
 }
-
-// ── Tab bar config ─────────────────────────────────────────────────────────────
 
 const tabScreenOptions = {
   headerShown: false,
@@ -142,31 +134,32 @@ function RestaurantTabs() {
   )
 }
 
-// ── Main navigator ─────────────────────────────────────────────────────────────
-
 export default function AppNavigator() {
   const [isLoggedIn, setIsLoggedIn] = useState(null)
   const [userRole, setUserRole]     = useState(null)
 
   useEffect(() => {
     const checkAuth = async () => {
-      const token = await getToken()
-      const user  = await getUser()
-      setIsLoggedIn(!!token)
-      setUserRole(user?.role || null)
+      try {
+        const token = await getToken()
+        const user  = await getUser()
+        setUserRole(user?.role || null)  // pehle role set karo
+        setIsLoggedIn(!!token)           // baad mein login state — yahi re-render trigger karta hai
+      } catch (e) {
+        setUserRole(null)
+        setIsLoggedIn(false)
+      }
     }
     checkAuth()
     const unsub = onAuthChange(checkAuth)
     return () => unsub()
   }, [])
 
-  // ── Splash ──
   if (isLoggedIn === null) {
     return (
       <View style={sp.root}>
-        {/* RESY badge */}
         <View style={sp.badge}>
-          <Text style={sp.badgeText}>RESY</Text>
+          <Text style={sp.badgeText}>SEATLY</Text>
         </View>
         <Text style={sp.tagline}>Right this way</Text>
         <ActivityIndicator size="small" color={C.accent} style={{ marginTop: 48 }} />
@@ -219,8 +212,6 @@ export default function AppNavigator() {
     </NavigationContainer>
   )
 }
-
-// ── Splash styles ──────────────────────────────────────────────────────────────
 
 const sp = StyleSheet.create({
   root: {

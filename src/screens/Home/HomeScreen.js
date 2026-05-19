@@ -3,11 +3,11 @@ import {
   View, Text, FlatList, TouchableOpacity,
   StyleSheet, ActivityIndicator, RefreshControl,
   TextInput, StatusBar, Platform, ScrollView,
-  Dimensions, Image, Animated, Easing,
+  Dimensions, Image, Animated,
 } from 'react-native'
 import api from '../../services/api'
 
-const { width: SW } = Dimensions.get('window')
+const { width: SW, height: SH } = Dimensions.get('window')
 
 const C = {
   bg:          '#1a1a1a',
@@ -75,7 +75,6 @@ function getThumb(id) {
     || 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=200&q=70'
 }
 
-// ── Full time slots: opening → closing, every 30 min ─────────────────────────
 function generateTimeSlots(openingTime, closingTime) {
   try {
     const parseAny = (raw) => {
@@ -92,17 +91,14 @@ function generateTimeSlots(openingTime, closingTime) {
       if (isAM && h === 12) h = 0
       return h * 60 + m
     }
-
     const startMin = parseAny(openingTime)
     const endMin   = parseAny(closingTime)
     if (startMin === null || endMin === null) return []
-
     const slots = []
     const effectiveEnd = endMin <= startMin ? endMin + 24 * 60 : endMin
-
     for (let t = startMin; t <= effectiveEnd; t += 30) {
-      const h  = Math.floor(t / 60) % 24
-      const m  = t % 60
+      const h = Math.floor(t / 60) % 24
+      const m = t % 60
       slots.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`)
     }
     return slots
@@ -111,20 +107,12 @@ function generateTimeSlots(openingTime, closingTime) {
   }
 }
 
-// ── Stars ─────────────────────────────────────────────────────────────────────
+/* ─── Stars ─────────────────────────────────────────────────────────────── */
 function Stars({ rating = 4.5, reviews = '2.9k' }) {
   return (
     <View style={sr.row}>
       {Array.from({ length: 5 }, (_, i) => (
-        <View
-          key={i}
-          style={[
-            sr.star,
-            i < Math.floor(rating) ? sr.full
-              : i < rating           ? sr.half
-              :                        sr.empty,
-          ]}
-        />
+        <View key={i} style={[sr.star, i < Math.floor(rating) ? sr.full : i < rating ? sr.half : sr.empty]} />
       ))}
       <Text style={sr.val}>{rating.toFixed(1)}</Text>
       <Text style={sr.rev}>({reviews})</Text>
@@ -141,11 +129,10 @@ const sr = StyleSheet.create({
   rev:   { fontSize: 11, color: C.textSecond },
 })
 
-// ── Toast Component ───────────────────────────────────────────────────────────
+/* ─── Funny Toast ────────────────────────────────────────────────────────── */
 function FunnyToast({ msg, visible }) {
   const translateY = useRef(new Animated.Value(80)).current
   const opacity    = useRef(new Animated.Value(0)).current
-
   useEffect(() => {
     if (visible && msg) {
       Animated.parallel([
@@ -159,39 +146,26 @@ function FunnyToast({ msg, visible }) {
       ]).start()
     }
   }, [visible, msg])
-
   return (
-    <Animated.View style={[toast.wrap, { opacity, transform: [{ translateY }] }]} pointerEvents="none">
-      <View style={toast.pill}>
-        <Text style={toast.text}>{msg}</Text>
-      </View>
+    <Animated.View style={[toastSt.wrap, { opacity, transform: [{ translateY }] }]} pointerEvents="none">
+      <View style={toastSt.pill}><Text style={toastSt.text}>{msg}</Text></View>
     </Animated.View>
   )
 }
-const toast = StyleSheet.create({
-  wrap: {
-    position: 'absolute', bottom: 32, left: 20, right: 20,
-    alignItems: 'center', zIndex: 999,
-  },
+const toastSt = StyleSheet.create({
+  wrap: { position: 'absolute', bottom: 32, left: 20, right: 20, alignItems: 'center', zIndex: 999 },
   pill: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 20, borderWidth: 1, borderColor: '#3a3a3a',
-    paddingHorizontal: 18, paddingVertical: 12,
-    maxWidth: SW - 40,
+    backgroundColor: '#2a2a2a', borderRadius: 20, borderWidth: 1, borderColor: '#3a3a3a',
+    paddingHorizontal: 18, paddingVertical: 12, maxWidth: SW - 40,
     shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 4 },
   },
-  text: {
-    color: C.textPrimary, fontSize: 13, fontWeight: '600',
-    textAlign: 'center', lineHeight: 20,
-  },
+  text: { color: C.textPrimary, fontSize: 13, fontWeight: '600', textAlign: 'center', lineHeight: 20 },
 })
 
-// ── Time Slot Picker Modal (bottom sheet style) ───────────────────────────────
-// Shows when user taps the card body (not a slot button)
+/* ─── Slot Picker Sheet ──────────────────────────────────────────────────── */
 function SlotPickerSheet({ visible, restaurant, onSelect, onClose }) {
   const translateY = useRef(new Animated.Value(400)).current
   const opacity    = useRef(new Animated.Value(0)).current
-
   useEffect(() => {
     if (visible) {
       Animated.parallel([
@@ -205,10 +179,8 @@ function SlotPickerSheet({ visible, restaurant, onSelect, onClose }) {
       ]).start()
     }
   }, [visible])
-
   if (!restaurant) return null
   const slots = generateTimeSlots(restaurant.openingTime, restaurant.closingTime)
-
   return (
     <Animated.View style={[sheet.overlay, { opacity }]} pointerEvents={visible ? 'auto' : 'none'}>
       <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} activeOpacity={1} />
@@ -218,12 +190,7 @@ function SlotPickerSheet({ visible, restaurant, onSelect, onClose }) {
         <Text style={sheet.sub}>Pick a time to book</Text>
         <View style={sheet.grid}>
           {slots.map(slot => (
-            <TouchableOpacity
-              key={slot}
-              style={sheet.chip}
-              onPress={() => onSelect(slot)}
-              activeOpacity={0.75}
-            >
+            <TouchableOpacity key={slot} style={sheet.chip} onPress={() => onSelect(slot)} activeOpacity={0.75}>
               <Text style={sheet.chipTime}>{slot}</Text>
             </TouchableOpacity>
           ))}
@@ -242,21 +209,206 @@ const sheet = StyleSheet.create({
     paddingTop: 12, paddingHorizontal: 20, paddingBottom: 40,
     borderWidth: 1, borderBottomWidth: 0, borderColor: '#303030',
   },
-  handle: {
-    width: 36, height: 4, borderRadius: 2, backgroundColor: '#404040',
-    alignSelf: 'center', marginBottom: 18,
-  },
-  title:  { fontSize: 18, fontWeight: '800', color: C.textPrimary, letterSpacing: -0.3, marginBottom: 4 },
-  sub:    { fontSize: 13, color: C.textSecond, marginBottom: 18 },
-  grid:   { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  chip: {
-    backgroundColor: C.slotBlue, borderRadius: 10,
-    paddingHorizontal: 16, paddingVertical: 11,
-  },
+  handle:   { width: 36, height: 4, borderRadius: 2, backgroundColor: '#404040', alignSelf: 'center', marginBottom: 18 },
+  title:    { fontSize: 18, fontWeight: '800', color: C.textPrimary, letterSpacing: -0.3, marginBottom: 4 },
+  sub:      { fontSize: 13, color: C.textSecond, marginBottom: 18 },
+  grid:     { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  chip:     { backgroundColor: C.slotBlue, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 11 },
   chipTime: { fontSize: 14, fontWeight: '700', color: C.white },
 })
 
-// ── Main Screen ───────────────────────────────────────────────────────────────
+/* ─── Map Section ────────────────────────────────────────────────────────── */
+// onViewPress → restaurants list pe scroll karta hai
+// restaurantCount → "View restaurants (24)" badge
+function MapSection({ restaurants, onMarkerPress, onViewPress, restaurantCount }) {
+
+  if (Platform.OS === 'web') {
+    return (
+      <View style={mapSt.container}>
+        <View style={mapSt.iframeWrap}>
+          <iframe
+            title="restaurants-map"
+            width="100%"
+            height="100%"
+            frameBorder="0"
+            style={{
+              border: 0,
+              width: '100%',
+              height: '100%',
+              filter: 'invert(90%) hue-rotate(180deg) saturate(0.8)',
+            }}
+            referrerPolicy="no-referrer-when-downgrade"
+            src="https://www.google.com/maps/embed?pb=!1m16!1m12!1m3!1d231798!2d67.0011!3d24.8607!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!2m1!1srestaurants!5e0!3m2!1sen!2s!4v1"
+            allowFullScreen
+          />
+        </View>
+
+        {/* Live badge — top left */}
+        <View style={mapSt.badge}>
+          <View style={mapSt.badgeDot} />
+          <Text style={mapSt.badgeText}>Restaurants near you</Text>
+        </View>
+
+        {/* Bottom gradient */}
+        <View style={mapSt.bottomGradient} pointerEvents="none" />
+
+        {/* View Restaurants CTA */}
+        <View style={mapSt.viewBtnWrap}>
+          <View style={mapSt.pillHandle} />
+          <TouchableOpacity style={mapSt.viewBtn} onPress={onViewPress} activeOpacity={0.85}>
+            <Text style={mapSt.viewBtnText}>View restaurants</Text>
+            <View style={mapSt.viewBtnCount}>
+              <Text style={mapSt.viewBtnCountText}>{restaurantCount}</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </View>
+    )
+  }
+
+  // Native
+  let MapView, Marker, PROVIDER_GOOGLE
+  try {
+    const RNMaps = require('react-native-maps')
+    MapView          = RNMaps.default
+    Marker           = RNMaps.Marker
+    PROVIDER_GOOGLE  = RNMaps.PROVIDER_GOOGLE
+  } catch {
+    return null
+  }
+
+  const DARK_STYLE = [
+    { elementType: 'geometry',           stylers: [{ color: '#1a1a1a' }] },
+    { elementType: 'labels.text.fill',   stylers: [{ color: '#8a8580' }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: '#1a1a1a' }] },
+    { featureType: 'road',        elementType: 'geometry', stylers: [{ color: '#2e2e2e' }] },
+    { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3a3a3a' }] },
+    { featureType: 'water',       elementType: 'geometry', stylers: [{ color: '#0f1923' }] },
+    { featureType: 'poi',         elementType: 'geometry', stylers: [{ color: '#242424' }] },
+  ]
+
+  const region = { latitude: 24.8607, longitude: 67.0011, latitudeDelta: 0.05, longitudeDelta: 0.05 }
+
+  return (
+    <View style={mapSt.container}>
+      <MapView
+        provider={PROVIDER_GOOGLE}
+        style={StyleSheet.absoluteFill}
+        initialRegion={region}
+        customMapStyle={DARK_STYLE}
+        showsUserLocation
+        showsMyLocationButton={false}
+        showsCompass={false}
+      >
+        {restaurants.map((r, i) => (
+          <Marker
+            key={r.id}
+            coordinate={{
+              latitude:  r.latitude  || region.latitude  + (i % 5 - 2) * 0.008,
+              longitude: r.longitude || region.longitude + (i % 3 - 1) * 0.010,
+            }}
+            onPress={() => onMarkerPress(r)}
+          >
+            <View style={mapSt.marker}>
+              <Text style={mapSt.markerTxt}>{r.name?.charAt(0) ?? '🍽'}</Text>
+            </View>
+          </Marker>
+        ))}
+      </MapView>
+
+      {/* Live badge — top left */}
+      <View style={mapSt.badge}>
+        <View style={mapSt.badgeDot} />
+        <Text style={mapSt.badgeText}>Restaurants near you</Text>
+      </View>
+
+      {/* Bottom gradient */}
+      <View style={mapSt.bottomGradient} pointerEvents="none" />
+
+      {/* View Restaurants CTA */}
+      <View style={mapSt.viewBtnWrap}>
+        <View style={mapSt.pillHandle} />
+        <TouchableOpacity style={mapSt.viewBtn} onPress={onViewPress} activeOpacity={0.85}>
+          <Text style={mapSt.viewBtnText}>View restaurants</Text>
+          <View style={mapSt.viewBtnCount}>
+            <Text style={mapSt.viewBtnCountText}>{restaurantCount}</Text>
+          </View>
+        </TouchableOpacity>
+      </View>
+    </View>
+  )
+}
+
+const mapSt = StyleSheet.create({
+  // 100vh — full screen height
+  container:    { height: SH, position: 'relative', backgroundColor: '#111' },
+  iframeWrap:   { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' },
+
+  badge: {
+    position: 'absolute', top: 56, left: 14,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: 'rgba(26,26,26,0.88)', borderRadius: 20,
+    paddingHorizontal: 12, paddingVertical: 7,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)',
+  },
+  badgeDot:  { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4CAF50' },
+  badgeText: { fontSize: 12, fontWeight: '600', color: C.textPrimary },
+
+  // Fade map ke bottom pe
+  bottomGradient: {
+    position: 'absolute', bottom: 0, left: 0, right: 0, height: 180,
+    backgroundColor: 'transparent',
+    // React Native pe LinearGradient use karo agar available ho,
+    // warna yeh fallback dark overlay hai
+    backgroundColor: 'rgba(26,26,26,0.45)',
+  },
+
+  // "View restaurants" button — bilkul neeche center mein
+  viewBtnWrap: {
+    position: 'absolute', bottom: 36, left: 0, right: 0,
+    alignItems: 'center',
+  },
+  pillHandle: {
+    width: 36, height: 4, borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    marginBottom: 14,
+  },
+  viewBtn: {
+    backgroundColor: C.accent,
+    borderRadius: 99,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 28,
+    paddingVertical: 15,
+    gap: 10,
+  },
+  viewBtnText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: C.white,
+    letterSpacing: -0.3,
+  },
+  viewBtnCount: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 99,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+  },
+  viewBtnCountText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: C.white,
+  },
+
+  marker: {
+    width: 34, height: 34, borderRadius: 10,
+    backgroundColor: '#242424', borderWidth: 1.5, borderColor: '#404040',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  markerTxt: { fontSize: 14, fontWeight: '800', color: C.textPrimary },
+})
+
+/* ─── Main Screen ────────────────────────────────────────────────────────── */
 export default function HomeScreen({ navigation }) {
   const [restaurants, setRestaurants]   = useState([])
   const [filtered, setFiltered]         = useState([])
@@ -267,14 +419,15 @@ export default function HomeScreen({ navigation }) {
   const [activeFilter, setActiveFilter] = useState('All')
   const [featuredIdx, setFeaturedIdx]   = useState(0)
 
-  // Toast state
   const [toastMsg, setToastMsg]         = useState('')
   const [toastVisible, setToastVisible] = useState(false)
-  const toastTimer  = useRef(null)
-  const toastIndex  = useRef(0)
+  const toastTimer = useRef(null)
+  const toastIndex = useRef(0)
 
-  // Slot picker sheet — only shown when user taps card body (no time selected)
   const [sheetRestaurant, setSheetRestaurant] = useState(null)
+
+  // FlatList ref — "View restaurants" button isko scroll karega
+  const listRef = useRef(null)
 
   const fetchRestaurants = async () => {
     try {
@@ -300,7 +453,6 @@ export default function HomeScreen({ navigation }) {
     )
   }, [search, restaurants])
 
-  // ── Funny toast cycle ──────────────────────────────────────────────────────
   useEffect(() => {
     const showNext = () => {
       const msg = TOASTS[toastIndex.current % TOASTS.length]
@@ -316,6 +468,11 @@ export default function HomeScreen({ navigation }) {
     return () => clearTimeout(toastTimer.current)
   }, [])
 
+  // "View restaurants" press pe map ke baad scroll karo
+  const handleViewRestaurants = () => {
+    listRef.current?.scrollToOffset({ offset: SH, animated: true })
+  }
+
   if (loading) {
     return (
       <View style={s.loadingScreen}>
@@ -326,74 +483,40 @@ export default function HomeScreen({ navigation }) {
     )
   }
 
-  // ── Navigate with pre-selected time ───────────────────────────────────────
-  // time = null means user will pick time on ReservationScreen themselves
   const goReservation = (restaurant, time = null) => {
     navigation.navigate('Reservation', { restaurant, preSelectedTime: time })
   }
 
-  // ── Card renderer ──────────────────────────────────────────────────────────
   const renderCard = ({ item, index }) => {
     const timeSlots = generateTimeSlots(item.openingTime, item.closingTime)
-
     return (
-      <TouchableOpacity
-        style={s.card}
-        activeOpacity={0.88}
-        // Tapping card body (not a slot) → open bottom sheet to pick time
-        onPress={() => setSheetRestaurant(item)}
-      >
-        {/* Image */}
+      <TouchableOpacity style={s.card} activeOpacity={0.88} onPress={() => setSheetRestaurant(item)}>
         <View style={s.cardImgWrap}>
-          <Image
-            source={{ uri: getThumb(item.id) }}
-            style={s.cardImg}
-            resizeMode="cover"
-          />
+          <Image source={{ uri: getThumb(item.id) }} style={s.cardImg} resizeMode="cover" />
           <View style={s.hoursPill}>
             <Text style={s.hoursPillText}>{item.openingTime} — {item.closingTime}</Text>
           </View>
         </View>
-
-        {/* Body */}
         <View style={s.cardBody}>
           <View style={s.cardNameRow}>
             <Text style={s.cardName} numberOfLines={1}>{item.name}</Text>
             <View style={s.heart}>
-              <View style={s.heartL} />
-              <View style={s.heartR} />
-              <View style={s.heartTip} />
+              <View style={s.heartL} /><View style={s.heartR} /><View style={s.heartTip} />
             </View>
           </View>
-
           <Stars
             rating={parseFloat((4.2 + (index % 4) * 0.15).toFixed(1))}
             reviews={`${((index + 2) * 1.3).toFixed(1)}k`}
           />
-
           <View style={s.locationRow}>
             <View style={s.locationDot} />
             <Text style={s.locationText} numberOfLines={1}>{item.location}</Text>
           </View>
-
-          {/* ── Time Slot Buttons ──
-              Pressing a slot button navigates DIRECTLY with that time pre-selected.
-              stopPropagation prevents card's onPress (bottom sheet) from also firing. */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={s.slotsWrap}
-          >
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.slotsWrap}>
             {timeSlots.map((slot) => (
               <TouchableOpacity
-                key={slot}
-                style={s.slotBtn}
-                activeOpacity={0.75}
-                onPress={(e) => {
-                  e.stopPropagation && e.stopPropagation()
-                  // Go directly — time is already decided, no need to select again
-                  goReservation(item, slot)
-                }}
+                key={slot} style={s.slotBtn} activeOpacity={0.75}
+                onPress={(e) => { e.stopPropagation && e.stopPropagation(); goReservation(item, slot) }}
               >
                 <Text style={s.slotTime}>{slot}</Text>
                 <Text style={s.slotLabel}>BOOK</Text>
@@ -409,9 +532,10 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <StatusBar barStyle="light-content" backgroundColor={C.bg} translucent />
 
       <FlatList
+        ref={listRef}
         data={filtered}
         keyExtractor={item => item.id.toString()}
         renderItem={renderCard}
@@ -421,8 +545,7 @@ export default function HomeScreen({ navigation }) {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => { setRefreshing(true); fetchRestaurants() }}
-            tintColor={C.accent}
-            colors={[C.accent]}
+            tintColor={C.accent} colors={[C.accent]}
           />
         }
         ListEmptyComponent={
@@ -433,12 +556,19 @@ export default function HomeScreen({ navigation }) {
         }
         ListHeaderComponent={
           <>
-            {/* Search */}
+            {/* ── Full screen map — 100vh ── */}
+            <MapSection
+              restaurants={restaurants}
+              onMarkerPress={(r) => setSheetRestaurant(r)}
+              onViewPress={handleViewRestaurants}
+              restaurantCount={filtered.length}
+            />
+
+            {/* ── Search ── */}
             <View style={s.searchWrap}>
               <View style={[s.searchBox, focused && s.searchFocused]}>
                 <View style={s.magWrap}>
-                  <View style={s.magCircle} />
-                  <View style={s.magHandle} />
+                  <View style={s.magCircle} /><View style={s.magHandle} />
                 </View>
                 <TextInput
                   style={s.searchInput}
@@ -452,30 +582,21 @@ export default function HomeScreen({ navigation }) {
                 />
                 {search.length > 0 && (
                   <TouchableOpacity onPress={() => setSearch('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <View style={s.clearBtn}>
-                      <Text style={s.clearX}>x</Text>
-                    </View>
+                    <View style={s.clearBtn}><Text style={s.clearX}>x</Text></View>
                   </TouchableOpacity>
                 )}
               </View>
               {search.length > 0 && (
-                <Text style={s.searchCount}>
-                  {filtered.length} result{filtered.length !== 1 ? 's' : ''}
-                </Text>
+                <Text style={s.searchCount}>{filtered.length} result{filtered.length !== 1 ? 's' : ''}</Text>
               )}
             </View>
 
             {search.length === 0 && (
               <>
-                {/* Featured slider */}
                 <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  snapToInterval={SNAP}
-                  decelerationRate="fast"
-                  onMomentumScrollEnd={e => {
-                    setFeaturedIdx(Math.round(e.nativeEvent.contentOffset.x / SNAP))
-                  }}
+                  horizontal showsHorizontalScrollIndicator={false}
+                  snapToInterval={SNAP} decelerationRate="fast"
+                  onMomentumScrollEnd={e => setFeaturedIdx(Math.round(e.nativeEvent.contentOffset.x / SNAP))}
                   contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
                 >
                   {FEATURED.map(f => (
@@ -491,36 +612,23 @@ export default function HomeScreen({ navigation }) {
                   ))}
                 </ScrollView>
 
-                {/* Dots */}
                 <View style={s.dotsRow}>
                   {FEATURED.map((_, i) => (
                     <View key={i} style={[s.dot, i === featuredIdx && s.dotActive]} />
                   ))}
                 </View>
 
-                {/* Filters */}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filtersWrap}>
                   {FILTERS.map(f => (
-                    <TouchableOpacity
-                      key={f}
-                      style={[s.chip, activeFilter === f && s.chipActive]}
-                      onPress={() => setActiveFilter(f)}
-                      activeOpacity={0.75}
-                    >
+                    <TouchableOpacity key={f} style={[s.chip, activeFilter === f && s.chipActive]} onPress={() => setActiveFilter(f)} activeOpacity={0.75}>
                       <Text style={[s.chipText, activeFilter === f && s.chipTextActive]}>{f}</Text>
                     </TouchableOpacity>
                   ))}
                 </ScrollView>
 
-                {/* Section title */}
                 <View style={s.sectionRow}>
-                  <View style={s.boltWrap}>
-                    <View style={s.boltTop} />
-                    <View style={s.boltBot} />
-                  </View>
-                  <Text style={s.sectionTitle}>
-                    {activeFilter === 'All' ? 'All Restaurants' : activeFilter}
-                  </Text>
+                  <View style={s.boltWrap}><View style={s.boltTop} /><View style={s.boltBot} /></View>
+                  <Text style={s.sectionTitle}>{activeFilter === 'All' ? 'All Restaurants' : activeFilter}</Text>
                   <Text style={s.sectionCount}>{filtered.length}</Text>
                 </View>
               </>
@@ -529,21 +637,13 @@ export default function HomeScreen({ navigation }) {
         }
       />
 
-      {/* ── Slot picker bottom sheet ──
-          Only appears when user taps card body.
-          After selecting a time here, navigates with that time pre-selected. */}
       <SlotPickerSheet
         visible={!!sheetRestaurant}
         restaurant={sheetRestaurant}
-        onSelect={(slot) => {
-          const restaurant = sheetRestaurant
-          setSheetRestaurant(null)
-          goReservation(restaurant, slot)
-        }}
+        onSelect={(slot) => { const r = sheetRestaurant; setSheetRestaurant(null); goReservation(r, slot) }}
         onClose={() => setSheetRestaurant(null)}
       />
 
-      {/* Funny toast */}
       <FunnyToast msg={toastMsg} visible={toastVisible} />
     </View>
   )
@@ -555,26 +655,20 @@ const s = StyleSheet.create({
   loadingScreen: { flex: 1, backgroundColor: C.bg, justifyContent: 'center', alignItems: 'center', gap: 16 },
   loadingText:   { color: C.textSecond, fontSize: 13 },
 
-  searchWrap: {
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 56 : 40,
-    paddingBottom: 16,
-    gap: 8,
-  },
+  searchWrap:    { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, gap: 8 },
   searchBox: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: C.bgInput, borderRadius: 14,
-    paddingHorizontal: 16, paddingVertical: 14,
+    flexDirection: 'row', alignItems: 'center', backgroundColor: C.bgInput,
+    borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14,
     borderWidth: 1, borderColor: C.border, gap: 12,
   },
   searchFocused: { borderColor: C.accent },
-  magWrap:    { width: 16, height: 16, position: 'relative' },
-  magCircle:  { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: C.textSecond, position: 'absolute', top: 0, left: 0 },
-  magHandle:  { width: 5, height: 1.5, backgroundColor: C.textSecond, position: 'absolute', bottom: 1, right: 0, transform: [{ rotate: '45deg' }] },
-  searchInput: { flex: 1, fontSize: 14, color: C.textPrimary, padding: 0 },
-  clearBtn:   { width: 18, height: 18, borderRadius: 9, backgroundColor: C.textThird, justifyContent: 'center', alignItems: 'center' },
-  clearX:     { color: C.bg, fontSize: 10, fontWeight: '700', lineHeight: 14 },
-  searchCount: { fontSize: 12, color: C.textThird, paddingHorizontal: 4 },
+  magWrap:       { width: 16, height: 16, position: 'relative' },
+  magCircle:     { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: C.textSecond, position: 'absolute', top: 0, left: 0 },
+  magHandle:     { width: 5, height: 1.5, backgroundColor: C.textSecond, position: 'absolute', bottom: 1, right: 0, transform: [{ rotate: '45deg' }] },
+  searchInput:   { flex: 1, fontSize: 14, color: C.textPrimary, padding: 0 },
+  clearBtn:      { width: 18, height: 18, borderRadius: 9, backgroundColor: C.textThird, justifyContent: 'center', alignItems: 'center' },
+  clearX:        { color: C.bg, fontSize: 10, fontWeight: '700', lineHeight: 14 },
+  searchCount:   { fontSize: 12, color: C.textThird, paddingHorizontal: 4 },
 
   featCard:    { height: 220, borderRadius: 16, overflow: 'hidden', backgroundColor: C.bgCard },
   featOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.50)' },
@@ -602,27 +696,23 @@ const s = StyleSheet.create({
 
   list: { paddingHorizontal: 20, paddingBottom: 48, gap: 14 },
 
-  card: { backgroundColor: C.bgCard, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: C.border },
-
+  card:        { backgroundColor: C.bgCard, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: C.border },
   cardImgWrap: { height: 180, position: 'relative' },
   cardImg:     { ...StyleSheet.absoluteFillObject },
   hoursPill: {
     position: 'absolute', bottom: 12, right: 12,
-    backgroundColor: 'rgba(26,26,26,0.82)',
-    borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5,
+    backgroundColor: 'rgba(26,26,26,0.82)', borderRadius: 99,
+    paddingHorizontal: 10, paddingVertical: 5,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
   },
   hoursPillText: { fontSize: 11, color: C.textSecond, fontWeight: '500', letterSpacing: 0.2 },
-
-  cardBody:    { padding: 14, gap: 8 },
-  cardNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardName:    { fontSize: 17, fontWeight: '700', color: C.textPrimary, letterSpacing: -0.3, flex: 1 },
-
-  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  locationDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: C.textThird },
-  locationText:{ fontSize: 13, color: C.textSecond, flex: 1 },
-
-  slotsWrap: { flexDirection: 'row', gap: 8, paddingBottom: 2 },
+  cardBody:      { padding: 14, gap: 8 },
+  cardNameRow:   { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardName:      { fontSize: 17, fontWeight: '700', color: C.textPrimary, letterSpacing: -0.3, flex: 1 },
+  locationRow:   { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  locationDot:   { width: 4, height: 4, borderRadius: 2, backgroundColor: C.textThird },
+  locationText:  { fontSize: 13, color: C.textSecond, flex: 1 },
+  slotsWrap:     { flexDirection: 'row', gap: 8, paddingBottom: 2 },
   slotBtn: {
     backgroundColor: C.slotBlue, borderRadius: 8,
     paddingHorizontal: 14, paddingVertical: 10,
