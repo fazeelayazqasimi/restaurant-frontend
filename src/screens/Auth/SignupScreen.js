@@ -9,16 +9,17 @@ import api from '../../services/api'
 import { saveAuth } from '../../store/authStore'
 
 const C = {
-  bg:          '#1a1a1a',
-  bgCard:      '#242424',
-  bgInput:     '#2a2a2a',
-  border:      '#333333',
+  bg:          '#000000',
+  bgCard:      '#111111',
+  bgInput:     '#141414',
+  border:      '#1e1e1e',
   borderFocus: '#f04e37',
   accent:      '#f04e37',
   white:       '#ffffff',
   textPrimary: '#f0ede8',
   textSecond:  '#8a8580',
-  textThird:   '#4a4744',
+  textThird:   '#3a3734',
+  success:     '#2ecc71',
 }
 
 const TIME_SLOTS = Array.from({ length: 24 }, (_, i) => `${i.toString().padStart(2, '0')}:00`)
@@ -56,13 +57,13 @@ function TimePicker({ value, onChange, label }) {
   )
 }
 
-function Field({ label, value, onChange, placeholder, keyboardType, secureTextEntry, focusedField, setFocusedField, fieldKey, hint }) {
+function Field({ label, value, onChange, placeholder, keyboardType, secureTextEntry, focusedField, setFocusedField, fieldKey }) {
   const [hideText, setHideText] = useState(secureTextEntry || false)
   return (
     <View style={s.inputBox}>
       <TextInput
         style={s.input}
-        placeholder={label + (secureTextEntry ? ' *' : ' *')}
+        placeholder={label + ' *'}
         placeholderTextColor={C.textSecond}
         value={value}
         onChangeText={onChange}
@@ -85,6 +86,53 @@ function Field({ label, value, onChange, placeholder, keyboardType, secureTextEn
   )
 }
 
+// ── Success Popup ──
+function SuccessPopup({ visible, isRestaurant, onGoToLogin }) {
+  const scaleAnim = useRef(new Animated.Value(0.85)).current
+  const fadeAnim  = useRef(new Animated.Value(0)).current
+
+  React.useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, tension: 80, friction: 8 }),
+        Animated.timing(fadeAnim, { toValue: 1, duration: 250, useNativeDriver: true }),
+      ]).start()
+    }
+  }, [visible])
+
+  return (
+    <Modal transparent animationType="none" visible={visible}>
+      <Animated.View style={[s.successOverlay, { opacity: fadeAnim }]}>
+        <Animated.View style={[s.successBox, { transform: [{ scale: scaleAnim }] }]}>
+
+          {/* Check circle */}
+          <View style={s.checkCircle}>
+            <View style={s.checkMark} />
+          </View>
+
+          <Text style={s.successTitle}>
+            {isRestaurant ? 'Application Submitted!' : 'Account Created!'}
+          </Text>
+
+          <Text style={s.successBody}>
+            {isRestaurant
+              ? 'Your restaurant registration is pending admin approval. You\'ll be notified once it\'s reviewed.'
+              : 'Welcome to Seatly! Your account is ready. Start discovering restaurants to love.'
+            }
+          </Text>
+
+          <TouchableOpacity style={s.successBtn} onPress={onGoToLogin} activeOpacity={0.85}>
+            <Text style={s.successBtnText}>
+              {isRestaurant ? 'Back to Sign In' : 'Get Started'}
+            </Text>
+          </TouchableOpacity>
+
+        </Animated.View>
+      </Animated.View>
+    </Modal>
+  )
+}
+
 export default function SignupScreen({ navigation }) {
   const [name, setName]         = useState('')
   const [email, setEmail]       = useState('')
@@ -98,6 +146,10 @@ export default function SignupScreen({ navigation }) {
   const [restaurantData, setRestaurantData] = useState({
     name: '', location: '', openingTime: '12:00', closingTime: '23:00', description: '',
   })
+
+  // Success popup state
+  const [successVisible, setSuccessVisible] = useState(false)
+  const [successIsRestaurant, setSuccessIsRestaurant] = useState(false)
 
   const shakeAnim = useRef(new Animated.Value(0)).current
 
@@ -137,11 +189,12 @@ export default function SignupScreen({ navigation }) {
       const payload = { name, email, password, phone, role }
       if (role === 'restaurant') payload.restaurant = restaurantData
       const res = await api.post('/auth/register', payload)
-      if (role === 'restaurant') {
-        Alert.alert('Submitted', 'Your restaurant registration is pending admin approval.', [
-          { text: 'OK', onPress: () => navigation.navigate('Login') }
-        ])
-      } else {
+
+      // Show success popup instead of Alert
+      setSuccessIsRestaurant(role === 'restaurant')
+      setSuccessVisible(true)
+
+      if (role !== 'restaurant') {
         await saveAuth(res.data.token, res.data.user)
       }
     } catch (err) {
@@ -152,8 +205,21 @@ export default function SignupScreen({ navigation }) {
     }
   }
 
+  const handleSuccessDismiss = () => {
+    setSuccessVisible(false)
+    navigation.navigate('Login')
+  }
+
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+
+      {/* Success popup */}
+      <SuccessPopup
+        visible={successVisible}
+        isRestaurant={successIsRestaurant}
+        onGoToLogin={handleSuccessDismiss}
+      />
+
       <ScrollView
         contentContainerStyle={s.inner}
         showsVerticalScrollIndicator={false}
@@ -341,7 +407,6 @@ const s = StyleSheet.create({
     paddingVertical: Platform.OS === 'ios' ? 16 : 14,
   },
 
-  // Eye icon (no emoji)
   eyeIcon:   { width: 20, height: 14, justifyContent: 'center', alignItems: 'center' },
   eyeCircle: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: C.textSecond },
   eyeSlash:  {
@@ -369,7 +434,7 @@ const s = StyleSheet.create({
 
   // Modal
   modalOverlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.6)',
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.75)',
     justifyContent: 'center', alignItems: 'center', padding: 32,
   },
   modalBox: {
@@ -409,10 +474,61 @@ const s = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: C.border,
   },
   bottomBtn: {
-    backgroundColor: C.textSecond,
+    backgroundColor: C.accent,
     borderRadius: 14, paddingVertical: 17,
     alignItems: 'center', justifyContent: 'center',
   },
   bottomBtnLoading: { opacity: 0.6 },
-  bottomBtnText: { color: C.bg, fontSize: 16, fontWeight: '800', letterSpacing: 0.1 },
+  bottomBtnText: { color: C.white, fontSize: 16, fontWeight: '800', letterSpacing: 0.1 },
+
+  // ── Success Popup ──
+  successOverlay: {
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.88)',
+    justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28,
+  },
+  successBox: {
+    width: '100%', backgroundColor: C.bgCard,
+    borderRadius: 24, padding: 32, alignItems: 'center',
+    borderWidth: 1, borderColor: C.border,
+    gap: 14,
+  },
+  checkCircle: {
+    width: 64, height: 64, borderRadius: 32,
+    backgroundColor: 'rgba(46,204,113,0.12)',
+    borderWidth: 2, borderColor: C.success,
+    justifyContent: 'center', alignItems: 'center',
+    marginBottom: 4,
+  },
+  checkMark: {
+    width: 28, height: 16,
+    borderBottomWidth: 2.5, borderLeftWidth: 2.5,
+    borderColor: C.success,
+    transform: [{ rotate: '-45deg' }, { translateY: -3 }],
+  },
+  successTitle: {
+    fontSize: 22, fontWeight: '800',
+    color: C.textPrimary, letterSpacing: -0.4,
+    textAlign: 'center',
+  },
+  successBody: {
+    fontSize: 14, color: C.textSecond,
+    textAlign: 'center', lineHeight: 22,
+  },
+  successBtn: {
+      marginTop: 4,
+  backgroundColor: 'transparent',
+  borderRadius: 10,
+  borderWidth: 1,
+  borderColor: C.accent,
+  paddingVertical: 10,
+  paddingHorizontal: 28,
+  alignItems: 'center',
+  alignSelf: 'center', 
+  },
+  successBtnText: {
+     color: C.accent,           // white ki jagah accent color
+  fontSize: 13,              // 16 se 13
+  fontWeight: '600',         // 800 se 600
+  letterSpacing: 0.2,
+  },
 })

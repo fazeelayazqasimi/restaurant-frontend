@@ -9,15 +9,16 @@ import api from '../../services/api'
 const { width: SW } = Dimensions.get('window')
 
 /* ─── Color Palette ──────────────────────────────────────────────────── */
-const ACCENT = '#E8472A'
-const BG     = '#0F0F0F'
-const CARD   = '#191919'
-const BORDER = '#252525'
-const TXT    = '#F0EDE8'
-const MUTED  = '#555'
-const SUB    = '#888'
+const ACCENT  = '#E8472A'
+const BG      = '#000000'
+const CARD    = '#0a0a0a'
+const BORDER  = '#181818'
+const TXT     = '#F0EDE8'
+const MUTED   = '#3a3a3a'
+const SUB     = '#666'
+const SUB2    = '#444'
 
-/* ─── Date helper: any date → dd-MM-yyyy ─────────────────────────────── */
+/* ─── Date helper ────────────────────────────────────────────────────── */
 function fmtDate(raw) {
   if (!raw) return ''
   const d = new Date(raw)
@@ -28,7 +29,7 @@ function fmtDate(raw) {
   return `${dd}-${mm}-${yyyy}`
 }
 
-/* ─── Time Picker Dropdown ───────────────────────────────────────────── */
+/* ─── Time Picker ────────────────────────────────────────────────────── */
 const MINUTES = ['00', '15', '30', '45']
 
 function TimePicker({ value, slots, onChange, locked }) {
@@ -37,23 +38,12 @@ function TimePicker({ value, slots, onChange, locked }) {
   if (locked) {
     return (
       <View style={tp.wrap}>
-        <View style={[tp.trigger, tp.triggerLocked]}>
-          <View style={tp.triggerLeft}>
-            <Text style={tp.triggerMeta}>TIME SELECTED</Text>
-            <Text style={tp.triggerVal}>{value}</Text>
-          </View>
-          <View style={tp.lockedBadge}>
-            <Text style={tp.lockedBadgeTxt}>✓ Set</Text>
-          </View>
+        <View style={tp.lockedRow}>
+          <Text style={tp.lockedVal}>{value}</Text>
+          <TouchableOpacity onPress={() => onChange(null)} style={tp.changeBtn}>
+            <Text style={tp.changeBtnTxt}>change</Text>
+          </TouchableOpacity>
         </View>
-        <Text style={tp.lockedHint}>Time was selected from the previous screen. Tap below to change.</Text>
-        <TouchableOpacity
-          style={tp.changeBtn}
-          onPress={() => onChange(null)}
-          activeOpacity={0.75}
-        >
-          <Text style={tp.changeBtnTxt}>Change Time</Text>
-        </TouchableOpacity>
       </View>
     )
   }
@@ -61,9 +51,7 @@ function TimePicker({ value, slots, onChange, locked }) {
   const parts = (value || '').split(':')
   const selH  = parts[0] || null
   const selM  = parts[1] || '00'
-
   const hours = [...new Set(slots.map(s => s.split(':')[0]))].sort()
-
   const select = (h, m) => { onChange(`${h}:${m}`); setOpen(false) }
 
   return (
@@ -73,32 +61,26 @@ function TimePicker({ value, slots, onChange, locked }) {
         onPress={() => setOpen(v => !v)}
         activeOpacity={0.8}
       >
-        <View style={tp.triggerLeft}>
-          <Text style={tp.triggerMeta}>CHOOSE TIME</Text>
-          <Text style={[tp.triggerVal, !value && tp.triggerPlaceholder]}>
-            {value || 'Select a time slot'}
-          </Text>
-        </View>
-        <View style={[tp.chevron, open && tp.chevronUp]}>
-          <View style={tp.chevronBar1} />
-          <View style={tp.chevronBar2} />
-        </View>
+        <Text style={[tp.triggerVal, !value && tp.triggerPlaceholder]}>
+          {value || 'select time'}
+        </Text>
+        <Text style={[tp.chevronTxt, open && { color: ACCENT }]}>↓</Text>
       </TouchableOpacity>
 
       {open && (
         <View style={tp.panel}>
-          <Text style={tp.colHead}>HOUR</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={tp.hourScroll}>
+          <Text style={tp.colHead}>hour</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={tp.hourRow}>
               {hours.map(h => {
                 const active = h === selH
                 return (
                   <TouchableOpacity
                     key={h}
-                    style={[tp.hourChip, active && tp.hourChipActive]}
+                    style={[tp.chip, active && tp.chipActive]}
                     onPress={() => select(h, selM)}
                   >
-                    <Text style={[tp.hourChipTxt, active && tp.hourChipTxtActive]}>{h}</Text>
+                    <Text style={[tp.chipTxt, active && tp.chipTxtActive]}>{h}</Text>
                   </TouchableOpacity>
                 )
               })}
@@ -107,8 +89,7 @@ function TimePicker({ value, slots, onChange, locked }) {
 
           {selH && (
             <>
-              <View style={tp.separator} />
-              <Text style={tp.colHead}>MINUTE</Text>
+              <Text style={[tp.colHead, { marginTop: 12 }]}>minute</Text>
               <View style={tp.minRow}>
                 {MINUTES.map(m => {
                   const exists = slots.includes(`${selH}:${m}`)
@@ -116,11 +97,11 @@ function TimePicker({ value, slots, onChange, locked }) {
                   return (
                     <TouchableOpacity
                       key={m}
-                      style={[tp.minChip, active && tp.minChipActive, !exists && tp.minChipDisabled]}
+                      style={[tp.chip, tp.minChip, active && tp.chipActive, !exists && tp.chipDisabled]}
                       onPress={() => exists && select(selH, m)}
                       disabled={!exists}
                     >
-                      <Text style={[tp.minChipTxt, active && tp.minChipTxtActive, !exists && tp.minChipTxtDisabled]}>
+                      <Text style={[tp.chipTxt, active && tp.chipTxtActive, !exists && tp.chipTxtDisabled]}>
                         :{m}
                       </Text>
                     </TouchableOpacity>
@@ -129,23 +110,6 @@ function TimePicker({ value, slots, onChange, locked }) {
               </View>
             </>
           )}
-
-          <View style={tp.separator} />
-          <Text style={tp.colHead}>POPULAR</Text>
-          <View style={tp.quickRow}>
-            {['13:00', '19:00', '20:00', '21:00'].filter(s => slots.includes(s)).map(slot => {
-              const active = slot === value
-              return (
-                <TouchableOpacity
-                  key={slot}
-                  style={[tp.quickChip, active && tp.quickActive]}
-                  onPress={() => select(slot.split(':')[0], slot.split(':')[1])}
-                >
-                  <Text style={[tp.quickTxt, active && tp.quickTxtActive]}>{slot}</Text>
-                </TouchableOpacity>
-              )
-            })}
-          </View>
         </View>
       )}
     </View>
@@ -153,146 +117,111 @@ function TimePicker({ value, slots, onChange, locked }) {
 }
 
 const tp = StyleSheet.create({
-  wrap: { marginHorizontal: 20 },
+  wrap: { marginHorizontal: 24 },
+
+  lockedRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: BORDER,
+  },
+  lockedVal: { fontSize: 22, fontWeight: '300', color: TXT, letterSpacing: 1 },
 
   trigger: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: CARD, borderRadius: 14, borderWidth: 1, borderColor: BORDER,
-    paddingHorizontal: 18, paddingVertical: 16,
+    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: BORDER,
   },
-  triggerOpen:   { borderColor: ACCENT, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  triggerLocked: { borderColor: '#2a4a2a', backgroundColor: '#141e14' },
-  triggerLeft:   { gap: 4 },
-  triggerMeta:   { fontSize: 9, fontWeight: '700', color: ACCENT, letterSpacing: 1.4 },
-  triggerVal:    { fontSize: 17, fontWeight: '800', color: TXT, letterSpacing: -0.3 },
-  triggerPlaceholder: { color: MUTED, fontWeight: '500', fontSize: 14 },
+  triggerOpen: { borderBottomColor: ACCENT },
+  triggerVal:  { fontSize: 22, fontWeight: '300', color: TXT, letterSpacing: 0.5 },
+  triggerPlaceholder: { color: SUB2, fontSize: 15, fontWeight: '300' },
+  chevronTxt: { fontSize: 14, color: SUB, fontWeight: '300' },
 
-  lockedBadge: {
-    backgroundColor: '#1a3a1a', borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 5,
-    borderWidth: 1, borderColor: '#2a5a2a',
-  },
-  lockedBadgeTxt: { fontSize: 12, fontWeight: '700', color: '#4CAF50' },
-  lockedHint: {
-    fontSize: 11, color: MUTED, marginTop: 8,
-    paddingHorizontal: 4, lineHeight: 16,
-  },
-  changeBtn: {
-    marginTop: 8, alignSelf: 'flex-start',
-    paddingHorizontal: 14, paddingVertical: 7,
-    borderRadius: 8, borderWidth: 1, borderColor: BORDER,
-    backgroundColor: '#1e1e1e',
-  },
-  changeBtnTxt: { fontSize: 12, fontWeight: '600', color: SUB },
-
-  chevron:     { width: 22, height: 22, justifyContent: 'center', alignItems: 'center', gap: 0 },
-  chevronBar1: { width: 9, height: 1.5, backgroundColor: SUB, borderRadius: 2, transform: [{ rotate: '45deg' }, { translateX: 3 }] },
-  chevronBar2: { width: 9, height: 1.5, backgroundColor: SUB, borderRadius: 2, transform: [{ rotate: '-45deg' }, { translateX: -3 }] },
-  chevronUp:   {},
+  changeBtn: { paddingHorizontal: 12, paddingVertical: 6 },
+  changeBtnTxt: { fontSize: 11, color: SUB, letterSpacing: 0.5 },
 
   panel: {
-    backgroundColor: '#141414', borderWidth: 1, borderTopWidth: 0,
-    borderColor: ACCENT, borderBottomLeftRadius: 14, borderBottomRightRadius: 14,
-    paddingBottom: 14, overflow: 'hidden',
+    backgroundColor: CARD, marginTop: 1,
+    borderWidth: 1, borderColor: BORDER,
+    borderRadius: 12, padding: 16, paddingBottom: 12,
   },
   colHead: {
-    fontSize: 9, fontWeight: '700', color: MUTED,
-    letterSpacing: 1.4, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8,
+    fontSize: 9, color: SUB2, letterSpacing: 2,
+    textTransform: 'uppercase', marginBottom: 10,
   },
-  separator: { height: 1, backgroundColor: BORDER, marginHorizontal: 16, marginTop: 8 },
 
-  hourScroll: { paddingBottom: 4 },
-  hourRow:    { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
-  hourChip: {
-    width: 52, height: 44, borderRadius: 10, justifyContent: 'center', alignItems: 'center',
-    backgroundColor: '#1e1e1e', borderWidth: 1, borderColor: BORDER,
-  },
-  hourChipActive:    { backgroundColor: ACCENT + '22', borderColor: ACCENT },
-  hourChipTxt:       { fontSize: 16, fontWeight: '700', color: MUTED },
-  hourChipTxtActive: { color: ACCENT },
+  hourRow: { flexDirection: 'row', gap: 6 },
+  minRow:  { flexDirection: 'row', gap: 6 },
 
-  minRow:           { flexDirection: 'row', gap: 10, paddingHorizontal: 16 },
-  minChip: {
-    flex: 1, height: 44, borderRadius: 10, justifyContent: 'center', alignItems: 'center',
-    backgroundColor: '#1e1e1e', borderWidth: 1, borderColor: BORDER,
+  chip: {
+    width: 48, height: 38, borderRadius: 8,
+    justifyContent: 'center', alignItems: 'center',
+    backgroundColor: '#0d0d0d', borderWidth: 1, borderColor: BORDER,
   },
-  minChipActive:      { backgroundColor: ACCENT + '22', borderColor: ACCENT },
-  minChipDisabled:    { opacity: 0.25 },
-  minChipTxt:         { fontSize: 15, fontWeight: '700', color: MUTED },
-  minChipTxtActive:   { color: ACCENT },
-  minChipTxtDisabled: { color: MUTED },
-
-  quickRow:       { flexDirection: 'row', gap: 8, paddingHorizontal: 16, flexWrap: 'wrap' },
-  quickChip: {
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
-    backgroundColor: '#1e1e1e', borderWidth: 1, borderColor: BORDER,
-  },
-  quickActive:    { backgroundColor: ACCENT + '22', borderColor: ACCENT },
-  quickTxt:       { fontSize: 13, fontWeight: '600', color: SUB },
-  quickTxtActive: { color: ACCENT, fontWeight: '700' },
+  minChip:        { flex: 1 },
+  chipActive:     { backgroundColor: '#0d0d0d', borderColor: ACCENT },
+  chipDisabled:   { opacity: 0.2 },
+  chipTxt:        { fontSize: 14, fontWeight: '400', color: SUB },
+  chipTxtActive:  { color: ACCENT, fontWeight: '600' },
+  chipTxtDisabled:{ color: MUTED },
 })
 
 /* ─── Success Modal ──────────────────────────────────────────────────── */
-function SuccessModal({ visible, restaurant, date, time, guests, table, onClose }) {
-  const scale   = useRef(new Animated.Value(0.7)).current
+function SuccessModal({ visible, restaurant, date, time, guests, onClose }) {
   const opacity = useRef(new Animated.Value(0)).current
+  const translateY = useRef(new Animated.Value(20)).current
 
   useEffect(() => {
     if (visible) {
       Animated.parallel([
-        Animated.spring(scale,   { toValue: 1, useNativeDriver: true, tension: 80, friction: 9 }),
-        Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }),
+        Animated.timing(opacity,    { toValue: 1, duration: 280, useNativeDriver: true }),
+        Animated.spring(translateY, { toValue: 0, useNativeDriver: true, tension: 90, friction: 10 }),
       ]).start()
     } else {
-      scale.setValue(0.7)
       opacity.setValue(0)
+      translateY.setValue(20)
     }
   }, [visible])
 
   return (
     <Modal transparent visible={visible} animationType="none" statusBarTranslucent>
       <Animated.View style={[sm.backdrop, { opacity }]}>
-        <Animated.View style={[sm.card, { transform: [{ scale }] }]}>
+        <Animated.View style={[sm.card, { transform: [{ translateY }] }]}>
 
-          <View style={sm.iconWrap}>
-            <View style={sm.iconCircle}>
-              <Text style={sm.iconTick}>✓</Text>
+          {/* Tick */}
+          <View style={sm.tick}>
+            <Text style={sm.tickText}>✓</Text>
+          </View>
+
+          <Text style={sm.title}>request sent</Text>
+
+          <Text style={sm.sub}>
+            pending approval from{'\n'}
+            <Text style={sm.boldSub}>{restaurant?.name}</Text>
+          </Text>
+
+          {/* Minimal detail row */}
+          <View style={sm.detailRow}>
+            <View style={sm.detailItem}>
+              <Text style={sm.detailLabel}>date</Text>
+              <Text style={sm.detailVal}>{fmtDate(date)}</Text>
+            </View>
+            <View style={sm.detailDivider} />
+            <View style={sm.detailItem}>
+              <Text style={sm.detailLabel}>time</Text>
+              <Text style={sm.detailVal}>{time}</Text>
+            </View>
+            <View style={sm.detailDivider} />
+            <View style={sm.detailItem}>
+              <Text style={sm.detailLabel}>guests</Text>
+              <Text style={sm.detailVal}>{guests}</Text>
             </View>
           </View>
 
-          <Text style={sm.title}>Request Sent!</Text>
-          <Text style={sm.sub}>
-            Your reservation at{' '}
-            <Text style={sm.bold}>{restaurant?.name}</Text> is pending approval.
-          </Text>
-
-          <View style={sm.pillRow}>
-            <Pill label="Date"   value={fmtDate(date)} />
-            <Pill label="Time"   value={time} />
-            <Pill label="Guests" value={`${guests} guests`} />
-            {table && <Pill label="Table" value={`T-${table.tableNumber}`} />}
-          </View>
-
-          <Text style={sm.note}>
-            You'll be notified once the restaurant approves or declines your request.
-          </Text>
-
           <TouchableOpacity style={sm.btn} onPress={onClose} activeOpacity={0.85}>
-            <Text style={sm.btnText}>Done</Text>
+            <Text style={sm.btnText}>done</Text>
           </TouchableOpacity>
 
         </Animated.View>
       </Animated.View>
     </Modal>
-  )
-}
-
-function Pill({ label, value }) {
-  return (
-    <View style={sm.pill}>
-      <Text style={sm.pillLabel}>{label}</Text>
-      <Text style={sm.pillText}>{value}</Text>
-    </View>
   )
 }
 
@@ -308,8 +237,7 @@ export default function ReservationScreen({ route, navigation }) {
   const [selectedTable, setSelectedTable]   = useState(null)
   const [tablesLoading, setTablesLoading]   = useState(false)
   const [successVisible, setSuccessVisible] = useState(false)
-
-  const [timeLocked, setTimeLocked] = useState(!!preSelectedTime)
+  const [timeLocked, setTimeLocked]         = useState(!!preSelectedTime)
 
   const generateTimeSlots = () => {
     const openHour  = parseInt(restaurant.openingTime?.split(':')[0]  || 12)
@@ -347,7 +275,6 @@ export default function ReservationScreen({ route, navigation }) {
     if (date && time) fetchAvailableTables()
   }, [date, time])
 
-  // Re-run auto-select when guests count changes and tables are already loaded
   useEffect(() => {
     if (tables.length > 0) {
       const autoTable = tables.find(t => t.capacity >= guests)
@@ -362,11 +289,8 @@ export default function ReservationScreen({ route, navigation }) {
       const res = await api.get(`/tables/available/${restaurant.id}?date=${date}&time=${time}`)
       const available = res.data.tables || []
       setTables(available)
-
-      // ✅ Auto-select: guests ke liye fit pehli table
       const autoTable = available.find(t => t.capacity >= guests)
       if (autoTable) setSelectedTable(autoTable)
-
     } catch {
       setTables([])
     } finally {
@@ -384,7 +308,7 @@ export default function ReservationScreen({ route, navigation }) {
       await api.post('/reservations', {
         restaurantId: restaurant.id,
         date, time, guests,
-        tableId: selectedTable.id,
+        tableId: selectedTable.id,   // silently sent, not shown in UI
         status: 'pending',
       })
       setSuccessVisible(true)
@@ -401,46 +325,36 @@ export default function ReservationScreen({ route, navigation }) {
   }
 
   const handleTimeChange = (newTime) => {
-    if (newTime === null) {
-      setTimeLocked(false)
-      setTime('')
-    } else {
-      setTime(newTime)
-    }
+    if (newTime === null) { setTimeLocked(false); setTime('') }
+    else setTime(newTime)
   }
 
   const days    = getNext7Days()
   const canBook = date && time && selectedTable && !loading
+  const noTable = date && time && !tablesLoading && tables.length > 0 && !selectedTable
+  const noSlots = date && time && !tablesLoading && tables.length === 0
 
   return (
     <>
-      <ScrollView style={s.root} showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
-
+      <ScrollView
+        style={s.root}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={s.scroll}
+      >
         {/* ── Header ── */}
-        <View style={s.hero}>
-          <View style={s.heroMonogram}>
-            <Text style={s.heroLetter}>{restaurant.name?.charAt(0) ?? 'R'}</Text>
-          </View>
-          <Text style={s.heroName}>{restaurant.name}</Text>
-          <Text style={s.heroLocation}>{restaurant.location}</Text>
-          <View style={s.heroBadge}>
-            <Text style={s.heroBadgeText}>
-              {restaurant.openingTime} — {restaurant.closingTime}
-            </Text>
-          </View>
+        <View style={s.header}>
+          <Text style={s.restaurantName}>{restaurant.name}</Text>
+          <Text style={s.restaurantMeta}>{restaurant.location}</Text>
         </View>
 
         {/* ── Date ── */}
-        <SectionTitle label="Pick a Date" />
+        <Label text="date" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.datesRow}>
           {days.map(day => (
             <TouchableOpacity
               key={day.value}
               style={[s.dateCard, date === day.value && s.dateCardActive]}
-              onPress={() => {
-                setDate(day.value)
-                if (!timeLocked) setTime('')
-              }}
+              onPress={() => { setDate(day.value); if (!timeLocked) setTime('') }}
               activeOpacity={0.8}
             >
               <Text style={[s.dateDay, date === day.value && s.dateTxtActive]}>{day.displayDay}</Text>
@@ -451,7 +365,7 @@ export default function ReservationScreen({ route, navigation }) {
         </ScrollView>
 
         {/* ── Time ── */}
-        <SectionTitle label="Choose Time" />
+        <Label text="time" />
         <TimePicker
           value={time}
           slots={timeSlots}
@@ -460,7 +374,7 @@ export default function ReservationScreen({ route, navigation }) {
         />
 
         {/* ── Guests ── */}
-        <SectionTitle label="Guests" />
+        <Label text="guests" />
         <View style={s.guestRow}>
           <TouchableOpacity
             style={[s.guestBtn, guests <= 1 && s.guestBtnOff]}
@@ -469,10 +383,7 @@ export default function ReservationScreen({ route, navigation }) {
           >
             <Text style={s.guestBtnTxt}>−</Text>
           </TouchableOpacity>
-          <View style={s.guestCenter}>
-            <Text style={s.guestNum}>{guests}</Text>
-            <Text style={s.guestSub}>{guests === 1 ? 'guest' : 'guests'}</Text>
-          </View>
+          <Text style={s.guestNum}>{guests}</Text>
           <TouchableOpacity
             style={[s.guestBtn, guests >= 20 && s.guestBtnOff]}
             onPress={() => setGuests(g => Math.min(20, g + 1))}
@@ -482,38 +393,35 @@ export default function ReservationScreen({ route, navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* ── Tables — sirf loading/error show karo, selection UI nahi ── */}
-        {date && time && (
-          tablesLoading ? (
-            <ActivityIndicator color={ACCENT} style={{ marginVertical: 24 }} />
-          ) : tables.length === 0 ? (
-            <View style={s.emptyBox}>
-              <Text style={s.emptyTitle}>No tables available</Text>
-              <Text style={s.emptySub}>Try a different date or time slot</Text>
-            </View>
-          ) : !selectedTable ? (
-            <View style={s.emptyBox}>
-              <Text style={s.emptyTitle}>No suitable table found</Text>
-              <Text style={s.emptySub}>Try reducing the number of guests</Text>
-            </View>
-          ) : null
+        {/* ── Table status (no details shown) ── */}
+        {tablesLoading && (
+          <ActivityIndicator color={ACCENT} style={{ marginTop: 28 }} size="small" />
+        )}
+        {noSlots && (
+          <View style={s.msgBox}>
+            <Text style={s.msgTxt}>no tables available — try another slot</Text>
+          </View>
+        )}
+        {noTable && (
+          <View style={s.msgBox}>
+            <Text style={s.msgTxt}>no table fits — try fewer guests</Text>
+          </View>
         )}
 
-        {/* ── Summary ── */}
+        {/* ── Summary — no table info ── */}
         {date && time && selectedTable ? (
           <View style={s.summary}>
-            <Text style={s.summaryHeader}>Booking Summary</Text>
-            <View style={s.summaryDivider} />
-            <SummaryRow label="Restaurant" value={restaurant.name} />
-            <SummaryRow label="Date"       value={fmtDate(date)} />
-            <SummaryRow label="Time"       value={time} />
-            <SummaryRow label="Guests"     value={`${guests} ${guests === 1 ? 'person' : 'people'}`} />
-            <SummaryRow label="Table"      value={`T-${selectedTable.tableNumber} (${selectedTable.capacity} guests)`} />
+            <Row label="restaurant" value={restaurant.name} />
+            <Row label="date"       value={fmtDate(date)} />
+            <Row label="time"       value={time} />
+            <Row label="guests"     value={`${guests}`} />
           </View>
         ) : (
-          <View style={s.summaryEmpty}>
-            <Text style={s.summaryEmptyTxt}>Select date and time{'\n'}to see your booking summary.</Text>
-          </View>
+          date && time && !tablesLoading && !noSlots && (
+            <View style={s.summaryEmpty}>
+              <Text style={s.summaryEmptyTxt}>select date + time to confirm</Text>
+            </View>
+          )
         )}
 
         {/* ── CTA ── */}
@@ -524,32 +432,32 @@ export default function ReservationScreen({ route, navigation }) {
           activeOpacity={0.85}
         >
           {loading
-            ? <ActivityIndicator color="#fff" size="small" />
-            : <Text style={s.ctaTxt}>Send Reservation Request</Text>
+            ? <ActivityIndicator color={BG} size="small" />
+            : <Text style={[s.ctaTxt, !canBook && s.ctaTxtOff]}>
+                {canBook ? 'request reservation' : 'select date & time'}
+              </Text>
           }
         </TouchableOpacity>
 
       </ScrollView>
 
-      {/* ── Success Modal ── */}
       <SuccessModal
         visible={successVisible}
         restaurant={restaurant}
         date={date}
         time={time}
         guests={guests}
-        table={selectedTable}
         onClose={handleSuccessClose}
       />
     </>
   )
 }
 
-function SectionTitle({ label }) {
-  return <Text style={s.sectionLabel}>{label}</Text>
+function Label({ text }) {
+  return <Text style={s.label}>{text}</Text>
 }
 
-function SummaryRow({ label, value }) {
+function Row({ label, value }) {
   return (
     <View style={s.summaryRow}>
       <Text style={s.summaryLabel}>{label}</Text>
@@ -561,152 +469,136 @@ function SummaryRow({ label, value }) {
 /* ─── Styles ─────────────────────────────────────────────────────────── */
 const s = StyleSheet.create({
   root:   { flex: 1, backgroundColor: BG },
-  scroll: { paddingBottom: 60 },
+  scroll: { paddingBottom: 80 },
 
-  hero: {
-    paddingTop: Platform.OS === 'ios' ? 64 : 48,
+  header: {
+    paddingTop: Platform.OS === 'ios' ? 20 : 16,
     paddingBottom: 32, paddingHorizontal: 24,
-    alignItems: 'center',
     borderBottomWidth: 1, borderBottomColor: BORDER,
-    backgroundColor: '#141414',
   },
-  heroMonogram: {
-    width: 72, height: 72, borderRadius: 22,
-    backgroundColor: '#1f1f1f',
-    borderWidth: 1, borderColor: ACCENT + '55',
-    justifyContent: 'center', alignItems: 'center',
-    marginBottom: 16,
-    shadowColor: ACCENT, shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 4 },
+  restaurantName: {
+    fontSize: 26, fontWeight: '300', color: TXT,
+    letterSpacing: -0.5, marginBottom: 4,
   },
-  heroLetter:   { fontSize: 32, fontWeight: '900', color: ACCENT },
-  heroName:     { fontSize: 22, fontWeight: '800', color: TXT, letterSpacing: -0.4, textAlign: 'center' },
-  heroLocation: { fontSize: 13, color: SUB, marginTop: 4, textAlign: 'center' },
-  heroBadge: {
-    marginTop: 12, backgroundColor: '#252525',
-    borderRadius: 20, paddingHorizontal: 14, paddingVertical: 5,
-    borderWidth: 1, borderColor: BORDER,
-  },
-  heroBadgeText: { fontSize: 12, color: SUB, fontWeight: '500' },
+  restaurantMeta: { fontSize: 12, color: SUB, letterSpacing: 0.3 },
 
-  sectionLabel: {
-    fontSize: 11, fontWeight: '700', color: ACCENT,
-    letterSpacing: 1.6, textTransform: 'uppercase',
-    marginTop: 32, marginBottom: 14, paddingHorizontal: 20,
+  label: {
+    fontSize: 9, color: SUB2, letterSpacing: 2.5,
+    textTransform: 'uppercase',
+    marginTop: 36, marginBottom: 16, paddingHorizontal: 24,
   },
 
-  datesRow: { paddingHorizontal: 20, gap: 10, paddingBottom: 4 },
+  datesRow: { paddingHorizontal: 24, gap: 8, paddingBottom: 4 },
   dateCard: {
-    backgroundColor: CARD, borderRadius: 14,
-    paddingVertical: 14, paddingHorizontal: 18,
+    backgroundColor: CARD, borderRadius: 10,
+    paddingVertical: 12, paddingHorizontal: 14,
     alignItems: 'center', borderWidth: 1, borderColor: BORDER,
-    minWidth: 68, gap: 2,
+    minWidth: 58, gap: 2,
   },
-  dateCardActive: { backgroundColor: ACCENT, borderColor: ACCENT },
-  dateDay:        { fontSize: 10, fontWeight: '700', color: MUTED, letterSpacing: 0.5 },
-  dateNum:        { fontSize: 22, fontWeight: '900', color: TXT, letterSpacing: -0.5 },
-  dateMon:        { fontSize: 10, color: MUTED },
-  dateTxtActive:  { color: '#fff' },
+  dateCardActive: { borderColor: ACCENT },
+  dateDay: { fontSize: 9, fontWeight: '500', color: SUB2, letterSpacing: 0.5 },
+  dateNum: { fontSize: 20, fontWeight: '300', color: TXT, letterSpacing: -0.5 },
+  dateMon: { fontSize: 9, color: SUB2 },
+  dateTxtActive: { color: ACCENT },
 
-  guestRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 32 },
+  guestRow: {
+    flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: 24, gap: 24,
+  },
   guestBtn: {
-    width: 50, height: 50, borderRadius: 15, backgroundColor: ACCENT,
-    justifyContent: 'center', alignItems: 'center',
-    shadowColor: ACCENT, shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 3 },
-  },
-  guestBtnOff: { backgroundColor: '#222', shadowOpacity: 0 },
-  guestBtnTxt: { color: '#fff', fontSize: 24, fontWeight: '700', lineHeight: 28 },
-  guestCenter: { alignItems: 'center', gap: 2 },
-  guestNum:    { fontSize: 36, fontWeight: '900', color: TXT, letterSpacing: -1 },
-  guestSub:    { fontSize: 12, color: MUTED },
-
-  emptyBox: {
-    backgroundColor: CARD, borderRadius: 16,
-    padding: 32, alignItems: 'center',
-    marginHorizontal: 20, marginTop: 16,
+    width: 38, height: 38, borderRadius: 10,
     borderWidth: 1, borderColor: BORDER,
+    justifyContent: 'center', alignItems: 'center',
   },
-  emptyTitle: { fontSize: 15, fontWeight: '700', color: TXT },
-  emptySub:   { fontSize: 13, color: MUTED, marginTop: 4 },
+  guestBtnOff: { opacity: 0.2 },
+  guestBtnTxt: { color: TXT, fontSize: 20, fontWeight: '200', lineHeight: 24 },
+  guestNum:    { fontSize: 32, fontWeight: '200', color: TXT, letterSpacing: -1, minWidth: 48, textAlign: 'center' },
+
+  msgBox: {
+    marginHorizontal: 24, marginTop: 28,
+    paddingVertical: 16, paddingHorizontal: 20,
+    borderWidth: 1, borderColor: BORDER, borderRadius: 10,
+  },
+  msgTxt: { fontSize: 12, color: SUB, letterSpacing: 0.3 },
 
   summary: {
-    backgroundColor: CARD, borderRadius: 20,
-    padding: 20, marginHorizontal: 20, marginTop: 32,
-    borderWidth: 1, borderColor: BORDER,
+    marginHorizontal: 24, marginTop: 36,
+    borderTopWidth: 1, borderTopColor: BORDER,
   },
-  summaryHeader: {
-    fontSize: 10, fontWeight: '700', color: ACCENT,
-    textTransform: 'uppercase', letterSpacing: 1.6,
-  },
-  summaryDivider: { height: 1, backgroundColor: BORDER, marginVertical: 14 },
   summaryRow: {
-    flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', marginBottom: 10,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: BORDER,
   },
-  summaryLabel: { fontSize: 13, color: MUTED },
-  summaryValue: { fontSize: 13, fontWeight: '700', color: TXT },
+  summaryLabel: { fontSize: 11, color: SUB2, letterSpacing: 0.5 },
+  summaryValue: { fontSize: 13, fontWeight: '400', color: TXT },
 
   summaryEmpty: {
-    backgroundColor: CARD, borderRadius: 20,
-    padding: 28, marginHorizontal: 20, marginTop: 32,
-    borderWidth: 1, borderColor: BORDER, alignItems: 'center',
+    marginHorizontal: 24, marginTop: 36,
+    paddingVertical: 20, alignItems: 'center',
   },
-  summaryEmptyTxt: { fontSize: 13, color: MUTED, textAlign: 'center', lineHeight: 21 },
+  summaryEmptyTxt: { fontSize: 12, color: SUB2, letterSpacing: 0.3 },
 
   cta: {
-    backgroundColor: ACCENT, borderRadius: 16,
-    paddingVertical: 18, marginHorizontal: 20, marginTop: 24,
-    alignItems: 'center',
-    shadowColor: ACCENT, shadowOpacity: 0.45,
-    shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
+    marginHorizontal: 24, marginTop: 40,
+    backgroundColor: ACCENT, borderRadius: 10,
+    paddingVertical: 16, alignItems: 'center',
   },
-  ctaOff: { backgroundColor: '#222', shadowOpacity: 0 },
-  ctaTxt: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 0.2 },
+  ctaOff: { backgroundColor: '#111', borderWidth: 1, borderColor: BORDER },
+  ctaTxt: { color: BG, fontSize: 13, fontWeight: '600', letterSpacing: 0.8, textTransform: 'lowercase' },
+  ctaTxtOff: { color: SUB2 },
 })
 
-/* ─── Modal Styles ───────────────────────────────────────────────────── */
+/* ─── Success Modal Styles ───────────────────────────────────────────── */
 const sm = StyleSheet.create({
   backdrop: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.75)',
-    justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24,
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.92)',
+    justifyContent: 'flex-end',
   },
   card: {
-    backgroundColor: '#181818', borderRadius: 28,
-    padding: 28, width: '100%',
-    borderWidth: 1, borderColor: '#2a2a2a',
-    alignItems: 'center',
-    shadowColor: '#000', shadowOpacity: 0.6,
-    shadowRadius: 40, shadowOffset: { width: 0, height: 12 },
+    backgroundColor: '#080808',
+    borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    padding: 36, paddingBottom: Platform.OS === 'ios' ? 52 : 36,
+    borderTopWidth: 1, borderColor: BORDER,
+    alignItems: 'center', gap: 12,
   },
-  iconWrap:   { marginBottom: 18 },
-  iconCircle: {
-    width: 72, height: 72, borderRadius: 36,
-    backgroundColor: '#1a3a1a',
-    borderWidth: 1.5, borderColor: '#4CAF50',
-    justifyContent: 'center', alignItems: 'center',
-    shadowColor: '#4CAF50', shadowOpacity: 0.35,
-    shadowRadius: 20, shadowOffset: { width: 0, height: 0 },
-  },
-  iconTick: { fontSize: 32, color: '#4CAF50' },
-  title:    { fontSize: 24, fontWeight: '900', color: '#F0EDE8', letterSpacing: -0.4, marginBottom: 8 },
-  sub:      { fontSize: 14, color: '#888', textAlign: 'center', lineHeight: 21, marginBottom: 20 },
-  bold:     { color: '#F0EDE8', fontWeight: '700' },
-  note:     { fontSize: 12, color: '#555', textAlign: 'center', lineHeight: 18, marginTop: 16, marginBottom: 24 },
 
-  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  pill: {
-    alignItems: 'center', gap: 2,
-    backgroundColor: '#222', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 9,
-    borderWidth: 1, borderColor: '#2e2e2e',
+  tick: {
+    width: 44, height: 44, borderRadius: 22,
+    borderWidth: 1, borderColor: '#2a4a2a',
+    justifyContent: 'center', alignItems: 'center',
+    marginBottom: 8,
   },
-  pillLabel: { fontSize: 9, fontWeight: '700', color: MUTED, letterSpacing: 1, textTransform: 'uppercase' },
-  pillText:  { fontSize: 13, fontWeight: '700', color: '#ccc' },
+  tickText: { fontSize: 18, color: '#4CAF50' },
+
+  title: {
+    fontSize: 22, fontWeight: '200', color: TXT,
+    letterSpacing: 1, textAlign: 'center',
+  },
+  sub: {
+    fontSize: 13, color: SUB, textAlign: 'center',
+    lineHeight: 20, fontWeight: '300',
+  },
+  boldSub: { color: TXT, fontWeight: '400' },
+
+  detailRow: {
+    flexDirection: 'row', alignItems: 'center',
+    marginTop: 8, marginBottom: 8,
+    borderWidth: 1, borderColor: BORDER,
+    borderRadius: 12, overflow: 'hidden', width: '100%',
+  },
+  detailItem: {
+    flex: 1, paddingVertical: 16, alignItems: 'center', gap: 4,
+  },
+  detailDivider: { width: 1, height: 36, backgroundColor: BORDER },
+  detailLabel: { fontSize: 9, color: SUB2, letterSpacing: 1.5, textTransform: 'uppercase' },
+  detailVal:   { fontSize: 15, fontWeight: '300', color: TXT },
 
   btn: {
-    backgroundColor: ACCENT, borderRadius: 14,
-    paddingVertical: 15, width: '100%', alignItems: 'center',
-    shadowColor: ACCENT, shadowOpacity: 0.4,
-    shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
+    marginTop: 8,
+    borderWidth: 1, borderColor: BORDER,
+    borderRadius: 10, paddingVertical: 11,
+    paddingHorizontal: 36, alignItems: 'center',
+    alignSelf: 'center',
   },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  btnText: { color: SUB, fontSize: 12, fontWeight: '500', letterSpacing: 1, textTransform: 'lowercase' },
 })

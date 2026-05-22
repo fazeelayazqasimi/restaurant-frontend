@@ -1,21 +1,56 @@
 import React, { useEffect, useRef } from 'react'
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  Platform, Animated, Dimensions, StatusBar, TextInput
+  Platform, Animated, Dimensions, StatusBar, TextInput, Svg, Circle, Path
 } from 'react-native'
 
 const { width, height } = Dimensions.get('window')
 
 const C = {
-  bg:         '#1a1a1a',
-  bgCard:     '#242424',
-  bgInput:    '#2a2a2a',
-  border:     '#2e2e2e',
+  bg:         '#000000',
+  bgCard:     '#111111',
+  bgInput:    '#141414',
+  border:     '#1e1e1e',
   accent:     '#f04e37',
   white:      '#ffffff',
   textPrimary:'#f0ede8',
   textSecond: '#8a8580',
-  textThird:  '#4a4744',
+  textThird:  '#3a3734',
+}
+
+// Simple SVG-style logo using View shapes (no external deps)
+function Logo({ size = 32 }) {
+  return (
+    <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+      {/* Fork */}
+      <View style={{
+        position: 'absolute', left: size * 0.25, top: 0,
+        width: size * 0.08, height: size * 0.55,
+        backgroundColor: C.accent, borderRadius: 2,
+      }} />
+      <View style={{
+        position: 'absolute', left: size * 0.25 - size * 0.1, top: 0,
+        width: size * 0.08, height: size * 0.28,
+        backgroundColor: C.accent, borderRadius: 1,
+      }} />
+      <View style={{
+        position: 'absolute', left: size * 0.25 + size * 0.1, top: 0,
+        width: size * 0.08, height: size * 0.28,
+        backgroundColor: C.accent, borderRadius: 1,
+      }} />
+      {/* Knife */}
+      <View style={{
+        position: 'absolute', right: size * 0.18, top: 0,
+        width: size * 0.09, height: size * 0.55,
+        backgroundColor: C.textPrimary, borderRadius: 2,
+      }} />
+      <View style={{
+        position: 'absolute', right: size * 0.18, top: 0,
+        width: size * 0.15, height: size * 0.22,
+        backgroundColor: C.textPrimary, borderTopRightRadius: 8, borderRadius: 2,
+      }} />
+    </View>
+  )
 }
 
 export default function LandingScreen({ navigation }) {
@@ -42,14 +77,18 @@ export default function LandingScreen({ navigation }) {
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
 
       <Animated.View style={[s.heroBlock, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
+
+        {/* Logo + Brand */}
+        <View style={s.logoRow}>
+          <Logo size={36} />
+          <View style={s.brandText}>
+            <Text style={s.brandName}>My Table</Text>
+            <Text style={s.brandTagline}>Pakistans premier reservation platform</Text>
+          </View>
+        </View>
+
         <Text style={s.heroTitle}>Discover{'\n'}Restaurants{'\n'}to Love</Text>
 
-        <View style={s.badgeRow}>
-          <View style={s.resyBadge}>
-            <Text style={s.resyBadgeText}>My Table</Text>
-          </View>
-          <Text style={s.tagline}>Right this way</Text>
-        </View>
       </Animated.View>
 
       <Animated.View style={[s.sheet, { opacity: fade2Anim, transform: [{ translateY: slide2Anim }] }]}>
@@ -124,37 +163,36 @@ const s = StyleSheet.create({
     justifyContent: 'flex-start',
     paddingTop: 8,
   },
-  heroTitle: {
-    fontSize: 44,
-    fontWeight: '800',
-    color: C.textPrimary,
-    lineHeight: 52,
-    letterSpacing: -1,
-    marginBottom: 28,
-  },
-  badgeRow: {
+
+  logoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 12,
+    marginBottom: 36,
   },
-  resyBadge: {
-    backgroundColor: C.accent,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 4,
+  brandText: {
+    gap: 2,
   },
-  resyBadgeText: {
-    color: C.white,
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 1.6,
+  brandName: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: C.textPrimary,
+    letterSpacing: 3,
   },
-  tagline: {
-    color: C.accent,
-    fontSize: 22,
+  brandTagline: {
+    fontSize: 11,
+    color: C.textSecond,
+    letterSpacing: 0.8,
     fontStyle: 'italic',
-    fontWeight: '400',
-    letterSpacing: 0.2,
+  },
+
+  heroTitle: {
+    fontSize: 36,
+    fontWeight: '800',
+    color: C.textPrimary,
+    lineHeight: 44,
+    letterSpacing: -0.8,
+    marginBottom: 28,
   },
 
   sheet: {

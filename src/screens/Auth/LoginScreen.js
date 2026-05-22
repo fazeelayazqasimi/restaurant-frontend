@@ -8,16 +8,49 @@ import api from '../../services/api'
 import { saveAuth } from '../../store/authStore'
 
 const C = {
-  bg:          '#1a1a1a',
-  bgCard:      '#242424',
-  bgInput:     '#2a2a2a',
-  border:      '#333333',
+  bg:          '#000000',
+  bgCard:      '#111111',
+  bgInput:     '#141414',
+  border:      '#1e1e1e',
   borderFocus: '#f04e37',
   accent:      '#f04e37',
   white:       '#ffffff',
   textPrimary: '#f0ede8',
   textSecond:  '#8a8580',
-  textThird:   '#4a4744',
+  textThird:   '#3a3734',
+}
+
+// Logo component
+function Logo({ size = 28 }) {
+  return (
+    <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+      <View style={{
+        position: 'absolute', left: size * 0.25, top: 0,
+        width: size * 0.08, height: size * 0.55,
+        backgroundColor: C.accent, borderRadius: 2,
+      }} />
+      <View style={{
+        position: 'absolute', left: size * 0.25 - size * 0.1, top: 0,
+        width: size * 0.08, height: size * 0.28,
+        backgroundColor: C.accent, borderRadius: 1,
+      }} />
+      <View style={{
+        position: 'absolute', left: size * 0.25 + size * 0.1, top: 0,
+        width: size * 0.08, height: size * 0.28,
+        backgroundColor: C.accent, borderRadius: 1,
+      }} />
+      <View style={{
+        position: 'absolute', right: size * 0.18, top: 0,
+        width: size * 0.09, height: size * 0.55,
+        backgroundColor: C.textPrimary, borderRadius: 2,
+      }} />
+      <View style={{
+        position: 'absolute', right: size * 0.18, top: 0,
+        width: size * 0.15, height: size * 0.22,
+        backgroundColor: C.textPrimary, borderTopRightRadius: 8, borderRadius: 2,
+      }} />
+    </View>
+  )
 }
 
 export default function LoginScreen({ navigation }) {
@@ -65,9 +98,12 @@ export default function LoginScreen({ navigation }) {
         <View style={s.overlay}>
           <View style={s.popup}>
 
-            <View style={s.resyBadge}>
-              <Text style={s.resyBadgeText}>SEATLY</Text>
+            {/* Logo in popup */}
+            <View style={s.popupLogoRow}>
+              <Logo size={30} />
+              <Text style={s.popupBrandName}>My Table</Text>
             </View>
+
             <Text style={s.popupTitle}>Welcome back</Text>
             <Text style={s.popupSub}>How would you like to sign in?</Text>
 
@@ -98,6 +134,12 @@ export default function LoginScreen({ navigation }) {
         <TouchableOpacity style={s.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Text style={s.backArrow}>{'<'}</Text>
         </TouchableOpacity>
+
+        {/* Logo row */}
+        <View style={s.logoRow}>
+          <Logo size={26} />
+          <Text style={s.brandName}>My Table</Text>
+        </View>
 
         {/* Heading */}
         <Text style={s.heading}>Sign In</Text>
@@ -182,8 +224,21 @@ const s = StyleSheet.create({
   root:  { flex: 1, backgroundColor: C.bg },
   inner: { flex: 1, paddingHorizontal: 24, paddingTop: Platform.OS === 'ios' ? 60 : 44 },
 
-  backBtn:   { marginBottom: 28 },
+  backBtn:   { marginBottom: 20 },
   backArrow: { fontSize: 22, color: C.textPrimary, fontWeight: '300' },
+
+  logoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 28,
+  },
+  brandName: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: C.textPrimary,
+    letterSpacing: 3,
+  },
 
   heading:    { fontSize: 28, fontWeight: '800', color: C.textPrimary, letterSpacing: -0.5, marginBottom: 8 },
   subheading: { fontSize: 14, color: C.textSecond, marginBottom: 32 },
@@ -216,7 +271,7 @@ const s = StyleSheet.create({
 
   // Role popup
   overlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.7)',
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.85)',
     justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24,
   },
   popup: {
@@ -224,11 +279,18 @@ const s = StyleSheet.create({
     borderRadius: 24, padding: 28, alignItems: 'center',
     borderWidth: 1, borderColor: C.border,
   },
-  resyBadge: {
-    backgroundColor: C.accent, paddingHorizontal: 12,
-    paddingVertical: 7, borderRadius: 4, marginBottom: 18,
+  popupLogoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 18,
   },
-  resyBadgeText: { color: C.white, fontSize: 14, fontWeight: '800', letterSpacing: 1.6 },
+  popupBrandName: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: C.textPrimary,
+    letterSpacing: 3,
+  },
   popupTitle:    { fontSize: 20, fontWeight: '800', color: C.textPrimary, marginBottom: 6 },
   popupSub:      { fontSize: 13, color: C.textSecond, marginBottom: 24 },
 
@@ -256,10 +318,10 @@ const s = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: C.border,
   },
   bottomBtn: {
-    backgroundColor: C.textSecond,
+    backgroundColor: C.accent,
     borderRadius: 14, paddingVertical: 17,
     alignItems: 'center', justifyContent: 'center',
   },
   bottomBtnLoading: { opacity: 0.6 },
-  bottomBtnText: { color: C.bg, fontSize: 16, fontWeight: '800', letterSpacing: 0.1 },
+  bottomBtnText: { color: C.white, fontSize: 16, fontWeight: '800', letterSpacing: 0.1 },
 })

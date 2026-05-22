@@ -21,13 +21,13 @@ const Tab   = createBottomTabNavigator()
 
 const C = {
   bg:         '#1a1a1a',
-  bgCard:     '#242424',
+  bgCard:     '#000000',
   border:     '#2e2e2e',
   accent:     '#f04e37',
   white:      '#ffffff',
   textPrimary:'#f0ede8',
   textSecond: '#8a8580',
-  textThird:  '#4a4744',
+  textThird:  '#ffffff',
 }
 
 function ExploreIcon({ active }) {
@@ -159,7 +159,7 @@ export default function AppNavigator() {
     return (
       <View style={sp.root}>
         <View style={sp.badge}>
-          <Text style={sp.badgeText}>SEATLY</Text>
+          <Text style={sp.badgeText}>My Table</Text>
         </View>
         <Text style={sp.tagline}>Right this way</Text>
         <ActivityIndicator size="small" color={C.accent} style={{ marginTop: 48 }} />
