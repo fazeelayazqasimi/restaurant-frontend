@@ -16,7 +16,7 @@ const C = {
   bgSheet:     '#0d0d0d',
   border:      '#1e1e1e',
   accent:      '#f04e37',
-  slotBlue:    '#1E5BC6',
+  slotBlue:    '#f04e37',
   white:       '#ffffff',
   textPrimary: '#f0ede8',
   textSecond:  '#8a8580',
@@ -123,38 +123,157 @@ const toastSt = StyleSheet.create({
   text: { color: C.textPrimary, fontSize: 13, fontWeight: '600', textAlign: 'center', lineHeight: 19 },
 })
 
-/* ─── Map Section — exactly like screenshot ─────────────────────────────── */
+/* ─── Map Placeholder — API purchase ke baad real map ayega ──────────────── */
+function MapPlaceholder({ children }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: C.mapBg, justifyContent: 'center', alignItems: 'center' }]}>
+
+      {/* Decorative fake road lines using Views */}
+      <View style={phSt.roadH1} />
+      <View style={phSt.roadH2} />
+      <View style={phSt.roadV1} />
+      <View style={phSt.roadV2} />
+
+      {/* Grid overlay */}
+      <View style={phSt.gridOverlay} />
+
+      {/* Center card */}
+      <View style={phSt.card}>
+        {/* Map pin icon — hand drawn */}
+        <View style={phSt.mapIconWrap}>
+          <View style={phSt.mapIconCircle} />
+          <View style={phSt.mapIconDot} />
+          <View style={phSt.mapIconTail} />
+        </View>
+        <Text style={phSt.title}>Map coming soon</Text>
+        <Text style={phSt.sub}>API integration ke baad{'\n'}yahan live map ayega</Text>
+      </View>
+
+      {/* All overlays (search bar, filters, location btn, bottom sheet) */}
+      {children}
+    </View>
+  )
+}
+
+const phSt = StyleSheet.create({
+  /* Fake road lines */
+  roadH1: {
+    position: 'absolute', left: 0, right: 0,
+    top: '45%', height: 6,
+    backgroundColor: '#243447', opacity: 0.8,
+  },
+  roadH2: {
+    position: 'absolute', left: 0, right: 0,
+    top: '28%', height: 3,
+    backgroundColor: '#1e3040', opacity: 0.6,
+  },
+  roadV1: {
+    position: 'absolute', top: 0, bottom: 0,
+    left: '30%', width: 4,
+    backgroundColor: '#243447', opacity: 0.7,
+  },
+  roadV2: {
+    position: 'absolute', top: 0, bottom: 0,
+    left: '68%', width: 2.5,
+    backgroundColor: '#1e3040', opacity: 0.5,
+  },
+  gridOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.06,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+  },
+
+  /* Center message card */
+  card: {
+    backgroundColor: 'rgba(0,0,0,0.76)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+    alignItems: 'center',
+    maxWidth: 210,
+    zIndex: 2,
+  },
+
+  /* Map pin icon */
+  mapIconWrap: { alignItems: 'center', marginBottom: 12, width: 32, height: 38 },
+  mapIconCircle: {
+    width: 28, height: 28, borderRadius: 14,
+    borderWidth: 2.5, borderColor: C.accent,
+    backgroundColor: 'rgba(240,78,55,0.15)',
+  },
+  mapIconDot: {
+    position: 'absolute', top: 9, left: 9,
+    width: 10, height: 10, borderRadius: 5,
+    backgroundColor: C.accent,
+  },
+  mapIconTail: {
+    width: 0, height: 0,
+    borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 9,
+    borderLeftColor: 'transparent', borderRightColor: 'transparent',
+    borderTopColor: C.accent,
+    marginTop: -1,
+  },
+
+  title: {
+    fontSize: 14, fontWeight: '700',
+    color: C.textPrimary, marginBottom: 6,
+    letterSpacing: -0.2,
+  },
+  sub: {
+    fontSize: 12, color: C.textSecond,
+    textAlign: 'center', lineHeight: 18,
+  },
+})
+
+/* ─── Map Section ─────────────────────────────────────────────────────────── */
 function MapSection({ restaurants, onMarkerPress, onViewPress, restaurantCount }) {
 
   const MapContent = ({ children }) => {
+
+    /* ── WEB ── */
     if (Platform.OS === 'web') {
-      return (
-        <View style={StyleSheet.absoluteFill}>
-          <iframe
-            title="restaurants-map"
-            width="100%" height="100%"
-            frameBorder="0"
-            style={{
-              border: 0, width: '100%', height: '100%',
-              filter: 'invert(85%) hue-rotate(180deg) saturate(0.55) brightness(0.8)',
-            }}
-            referrerPolicy="no-referrer-when-downgrade"
-            src="https://www.google.com/maps/embed?pb=!1m16!1m12!1m3!1d231798!2d67.0011!3d24.8607!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!2m1!1srestaurants!5e0!3m2!1sen!2s!4v1"
-            allowFullScreen
-          />
-          {children}
-        </View>
-      )
+      // Uncomment the iframe below once you have a Google Maps Embed API key
+      // and replace YOUR_API_KEY with the actual key:
+      //
+      // return (
+      //   <View style={StyleSheet.absoluteFill}>
+      //     <iframe
+      //       title="restaurants-map"
+      //       width="100%" height="100%"
+      //       frameBorder="0"
+      //       style={{
+      //         border: 0, width: '100%', height: '100%',
+      //         filter: 'invert(85%) hue-rotate(180deg) saturate(0.55) brightness(0.8)',
+      //       }}
+      //       referrerPolicy="no-referrer-when-downgrade"
+      //       src="https://www.google.com/maps/embed/v1/search?key=YOUR_API_KEY&q=restaurants+in+Karachi"
+      //       allowFullScreen
+      //     />
+      //     {children}
+      //   </View>
+      // )
+
+      // Placeholder until API key is purchased:
+      return <MapPlaceholder>{children}</MapPlaceholder>
     }
+
+    /* ── NATIVE ── */
     let MapView, Marker, PROVIDER_GOOGLE
     try {
-      const RNMaps   = require('react-native-maps')
-      MapView        = RNMaps.default
-      Marker         = RNMaps.Marker
+      const RNMaps    = require('react-native-maps')
+      MapView         = RNMaps.default
+      Marker          = RNMaps.Marker
       PROVIDER_GOOGLE = RNMaps.PROVIDER_GOOGLE
     } catch {
-      return <View style={[StyleSheet.absoluteFill, { backgroundColor: C.mapBg }]}>{children}</View>
+      // react-native-maps not installed or API key missing — show placeholder
+      return <MapPlaceholder>{children}</MapPlaceholder>
     }
+
+    // Also guard: if no API key is configured, PROVIDER_GOOGLE will fail silently.
+    // Wrap in try/catch at render level too.
     const DARK_STYLE = [
       { elementType: 'geometry',           stylers: [{ color: '#1a2535' }] },
       { elementType: 'labels.text.fill',   stylers: [{ color: '#6b7a8d' }] },
@@ -166,97 +285,102 @@ function MapSection({ restaurants, onMarkerPress, onViewPress, restaurantCount }
       { featureType: 'landscape',    elementType: 'geometry', stylers: [{ color: '#1a2d3d' }] },
     ]
     const region = { latitude: 24.8607, longitude: 67.0011, latitudeDelta: 0.05, longitudeDelta: 0.05 }
-    return (
-      <>
-        <MapView
-          provider={PROVIDER_GOOGLE}
-          style={StyleSheet.absoluteFill}
-          initialRegion={region}
-          customMapStyle={DARK_STYLE}
-          showsUserLocation
-          showsMyLocationButton={false}
-          showsCompass={false}
-        >
-          {restaurants.map((r, i) => (
-            <Marker
-              key={r.id}
-              coordinate={{
-                latitude:  r.latitude  || region.latitude  + (i % 5 - 2) * 0.008,
-                longitude: r.longitude || region.longitude + (i % 3 - 1) * 0.010,
-              }}
-              onPress={() => onMarkerPress(r)}
-            >
-              {/* Blue teardrop pin — like Resy */}
-              <View style={mapSt.pinWrap}>
-                <View style={mapSt.pinCircle} />
-                <View style={mapSt.pinTail} />
-              </View>
-            </Marker>
-          ))}
-        </MapView>
-        {children}
-      </>
-    )
+
+    try {
+      return (
+        <>
+          <MapView
+            provider={PROVIDER_GOOGLE}
+            style={StyleSheet.absoluteFill}
+            initialRegion={region}
+            customMapStyle={DARK_STYLE}
+            showsUserLocation
+            showsMyLocationButton={false}
+            showsCompass={false}
+          >
+            {restaurants.map((r, i) => (
+              <Marker
+                key={r.id}
+                coordinate={{
+                  latitude:  r.latitude  || region.latitude  + (i % 5 - 2) * 0.008,
+                  longitude: r.longitude || region.longitude + (i % 3 - 1) * 0.010,
+                }}
+                onPress={() => onMarkerPress(r)}
+              >
+                <View style={mapSt.pinWrap}>
+                  <View style={mapSt.pinCircle} />
+                  <View style={mapSt.pinTail} />
+                </View>
+              </Marker>
+            ))}
+          </MapView>
+          {children}
+        </>
+      )
+    } catch {
+      return <MapPlaceholder>{children}</MapPlaceholder>
+    }
   }
+
+  /* Overlays — rendered as {children} inside MapContent / MapPlaceholder */
+  const overlays = (
+    <>
+      {/* ── TOP: Search bar + filter pills ── */}
+      <View style={mapSt.topOverlay}>
+        <View style={mapSt.searchBar}>
+          <View style={mapSt.searchMagWrap}>
+            <View style={mapSt.searchMagCircle} />
+            <View style={mapSt.searchMagHandle} />
+          </View>
+          <Text style={mapSt.searchText}>Search   Karachi, PK</Text>
+        </View>
+
+        <ScrollView
+          horizontal showsHorizontalScrollIndicator={false}
+          contentContainerStyle={mapSt.filterRow}
+        >
+          <View style={mapSt.filterPill}>
+            <View style={mapSt.forkIcon}>
+              <View style={mapSt.forkLeft} />
+              <View style={mapSt.forkMid} />
+              <View style={mapSt.forkRight} />
+            </View>
+            <Text style={mapSt.filterText}>Available</Text>
+          </View>
+          <View style={mapSt.filterPill}>
+            <Text style={mapSt.filterPillA}>A</Text>
+            <Text style={mapSt.filterText}>Global Dining Access</Text>
+          </View>
+          <View style={mapSt.filterPill}>
+            <Text style={mapSt.filterText}>Collections</Text>
+          </View>
+          <View style={mapSt.filterPill}>
+            <Text style={mapSt.filterText}>List</Text>
+          </View>
+        </ScrollView>
+      </View>
+
+      {/* ── BOTTOM RIGHT: Location button ── */}
+      <View style={mapSt.locationBtn}>
+        <View style={mapSt.arrowIcon} />
+      </View>
+
+      {/* ── BOTTOM: handle + CTA ── */}
+      <View style={mapSt.bottomSheet}>
+        <View style={mapSt.sheetHandle} />
+        <TouchableOpacity style={mapSt.viewBtn} onPress={onViewPress} activeOpacity={0.85}>
+          <Text style={mapSt.viewBtnText}>View restaurants</Text>
+          <View style={mapSt.viewBtnBadge}>
+            <Text style={mapSt.viewBtnBadgeText}>{restaurantCount}</Text>
+          </View>
+        </TouchableOpacity>
+      </View>
+    </>
+  )
 
   return (
     <View style={mapSt.container}>
-      <MapContent>
-        {/* ── TOP: Search bar full width ── */}
-        <View style={mapSt.topOverlay}>
-          <View style={mapSt.searchBar}>
-            {/* magnifier icon */}
-            <View style={mapSt.searchMagWrap}>
-              <View style={mapSt.searchMagCircle} />
-              <View style={mapSt.searchMagHandle} />
-            </View>
-            <Text style={mapSt.searchText}>Search   Karachi, PK</Text>
-          </View>
-
-          {/* Filter pills row */}
-          <ScrollView
-            horizontal showsHorizontalScrollIndicator={false}
-            contentContainerStyle={mapSt.filterRow}
-          >
-            {/* Available — with fork icon */}
-            <View style={mapSt.filterPill}>
-              <View style={mapSt.forkIcon}>
-                <View style={mapSt.forkLeft} />
-                <View style={mapSt.forkMid} />
-                <View style={mapSt.forkRight} />
-              </View>
-              <Text style={mapSt.filterText}>Available</Text>
-            </View>
-            {/* Global Dining Access — with A icon */}
-            <View style={mapSt.filterPill}>
-              <Text style={mapSt.filterPillA}>A</Text>
-              <Text style={mapSt.filterText}>Global Dining Access</Text>
-            </View>
-            <View style={mapSt.filterPill}>
-              <Text style={mapSt.filterText}>Collections</Text>
-            </View>
-            <View style={mapSt.filterPill}>
-              <Text style={mapSt.filterText}>List</Text>
-            </View>
-          </ScrollView>
-        </View>
-
-        {/* ── BOTTOM RIGHT: Location arrow button ── */}
-        <View style={mapSt.locationBtn}>
-          <View style={mapSt.arrowIcon} />
-        </View>
-
-        {/* ── BOTTOM: dark sheet with handle + CTA ── */}
-        <View style={mapSt.bottomSheet}>
-          <View style={mapSt.sheetHandle} />
-          <TouchableOpacity style={mapSt.viewBtn} onPress={onViewPress} activeOpacity={0.85}>
-            <Text style={mapSt.viewBtnText}>View restaurants</Text>
-            <View style={mapSt.viewBtnBadge}>
-              <Text style={mapSt.viewBtnBadgeText}>{restaurantCount}</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-      </MapContent>
+      <MapContent>{overlays}</MapContent>
     </View>
   )
 }
@@ -268,7 +392,6 @@ const mapSt = StyleSheet.create({
     position: 'relative',
   },
 
-  /* Top overlay: search + filter pills */
   topOverlay: {
     position: 'absolute',
     top: Platform.OS === 'ios' ? 50 : 32,
@@ -308,13 +431,11 @@ const mapSt = StyleSheet.create({
   filterText:   { fontSize: 13, color: C.textPrimary, fontWeight: '600' },
   filterPillA:  { fontSize: 14, color: C.textPrimary, fontWeight: '800', fontStyle: 'italic' },
 
-  /* Fork icon for "Available" */
   forkIcon:  { width: 10, height: 16, position: 'relative', justifyContent: 'flex-end' },
   forkLeft:  { position: 'absolute', top: 0, left: 0,   width: 2, height: 8,  backgroundColor: C.textPrimary, borderRadius: 1 },
   forkMid:   { position: 'absolute', top: 0, left: 4,   width: 2, height: 10, backgroundColor: C.textPrimary, borderRadius: 1 },
   forkRight: { position: 'absolute', top: 0, right: 0,  width: 2, height: 8,  backgroundColor: C.textPrimary, borderRadius: 1 },
 
-  /* Location button bottom-right */
   locationBtn: {
     position: 'absolute',
     bottom: 84,
@@ -336,7 +457,6 @@ const mapSt = StyleSheet.create({
     transform: [{ rotate: '30deg' }],
   },
 
-  /* Bottom: handle + CTA */
   bottomSheet: {
     position: 'absolute',
     bottom: 0, left: 0, right: 0,
@@ -363,13 +483,12 @@ const mapSt = StyleSheet.create({
   viewBtnBadge:     { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
   viewBtnBadgeText: { fontSize: 12, fontWeight: '700', color: C.white },
 
-  /* Map markers */
   pinWrap:   { alignItems: 'center' },
   pinCircle: { width: 16, height: 16, borderRadius: 8, backgroundColor: C.slotBlue, borderWidth: 2.5, borderColor: C.white },
   pinTail:   { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: C.slotBlue, marginTop: -1 },
 })
 
-/* ─── Restaurant Card — pixel-perfect match ─────────────────────────────── */
+/* ─── Restaurant Card ─────────────────────────────────────────────────────── */
 function RestaurantCard({ item, index, onTimePress, onCardPress }) {
   const timeSlots = generateTimeSlots(item.openingTime, item.closingTime)
   const rating    = parseFloat((4.2 + (index % 4) * 0.2).toFixed(1))
@@ -385,10 +504,8 @@ function RestaurantCard({ item, index, onTimePress, onCardPress }) {
       activeOpacity={0.92}
       onPress={() => onCardPress(item)}
     >
-      {/* ── Photo ── */}
       <View style={rc.imgWrap}>
         <Image source={{ uri: getThumb(item.id) }} style={rc.img} resizeMode="cover" />
-        {/* carousel dots — center bottom */}
         <View style={rc.dotsRow}>
           {[0, 1, 2].map(i => (
             <View key={i} style={[rc.dot, i === 0 && rc.dotActive]} />
@@ -396,13 +513,9 @@ function RestaurantCard({ item, index, onTimePress, onCardPress }) {
         </View>
       </View>
 
-      {/* ── Info block ── */}
       <View style={rc.body}>
-
-        {/* Name row + heart */}
         <View style={rc.nameRow}>
           <Text style={rc.name} numberOfLines={1}>{item.name}</Text>
-          {/* Heart outline icon */}
           <TouchableOpacity style={rc.heartBtn} activeOpacity={0.7} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <View style={rc.heartWrap}>
               <View style={rc.hL} /><View style={rc.hR} /><View style={rc.hTip} />
@@ -410,7 +523,6 @@ function RestaurantCard({ item, index, onTimePress, onCardPress }) {
           </TouchableOpacity>
         </View>
 
-        {/* ⭐ 4.6 (1.1k) · Italian · $$$ */}
         <View style={rc.metaRow}>
           <View style={rc.starIcon} />
           <Text style={rc.metaRating}>{rating}</Text>
@@ -421,9 +533,7 @@ function RestaurantCard({ item, index, onTimePress, onCardPress }) {
           <Text style={rc.metaText}>{price}</Text>
         </View>
 
-        {/* 📍 Location · distance */}
         <View style={rc.locRow}>
-          {/* pin icon */}
           <View style={rc.pinIconWrap}>
             <View style={rc.pinCircle} />
             <View style={rc.pinTail} />
@@ -433,7 +543,6 @@ function RestaurantCard({ item, index, onTimePress, onCardPress }) {
           </Text>
         </View>
 
-        {/* Time slots */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -452,9 +561,6 @@ function RestaurantCard({ item, index, onTimePress, onCardPress }) {
           ))}
         </ScrollView>
       </View>
-
-      {/* ── Bottom bar: "2 • Today • All Day" ── */}
-     
     </TouchableOpacity>
   )
 }
@@ -479,7 +585,6 @@ const rc = StyleSheet.create({
   hR:        { position: 'absolute', top: 0, right: 0, width: 11, height: 11, borderRadius: 6, borderWidth: 1.5, borderColor: C.textSecond, transform: [{ rotate: '45deg' }, { translateX: -1 }] },
   hTip:      { position: 'absolute', bottom: 0, left: '50%', width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderTopWidth: 10, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: C.textSecond, transform: [{ translateX: -7 }] },
 
-  /* ⭐ 4.6 (1.1k) · Italian · $$$ */
   metaRow:    { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
   starIcon:   { width: 12, height: 12, backgroundColor: C.accent, borderRadius: 2, transform: [{ rotate: '45deg' }] },
   metaRating: { fontSize: 14, color: C.accent, fontWeight: '700' },
@@ -487,24 +592,25 @@ const rc = StyleSheet.create({
   metaDot:    { fontSize: 13, color: C.textThird },
   metaText:   { fontSize: 13, color: C.textSecond },
 
-  /* 📍 location */
   locRow:     { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pinIconWrap:{ width: 9, height: 13, alignItems: 'center' },
   pinCircle:  { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: C.textSecond },
   pinTail:    { width: 0, height: 0, borderLeftWidth: 3, borderRightWidth: 3, borderTopWidth: 5, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: C.textSecond, marginTop: -1 },
   locText:    { fontSize: 13, color: C.textSecond, flex: 1 },
 
-  /* Time slots */
-  slotsScroll: { gap: 8, paddingBottom: 2 },
-  slotBtn: {
-    backgroundColor: C.slotBlue, borderRadius: 8,
-    paddingHorizontal: 14, paddingVertical: 12,
-    alignItems: 'center', minWidth: 84,
-  },
-  slotTime:  { fontSize: 14, fontWeight: '800', color: C.white, letterSpacing: -0.2 },
-  slotLabel: { fontSize: 9,  fontWeight: '600', color: 'rgba(255,255,255,0.60)', marginTop: 2, letterSpacing: 0.5, textTransform: 'uppercase' },
-
-  /* "2 • Today • All Day" bar */
+ slotsScroll: { gap: 5, paddingBottom: 2 },
+slotBtn: {
+  backgroundColor: C.slotBlue,
+  borderRadius: 0,
+  paddingHorizontal: 14,
+  paddingVertical: 11,
+  alignItems: 'center',
+  minWidth: 90,
+  borderRightWidth: 1,
+  borderRightColor: 'rgba(255,255,255,0.15)',
+},
+slotTime:  { fontSize: 13, fontWeight: '700', color: C.white, letterSpacing: 0 },
+slotLabel: { fontSize: 10, fontWeight: '600', color: 'rgba(255,255,255,0.75)', marginTop: 3, letterSpacing: 0.3, textTransform: 'uppercase' },
   bookingBar: {
     borderTopWidth: 1, borderTopColor: C.border,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
@@ -527,7 +633,7 @@ export default function HomeScreen({ navigation }) {
   const [activeFilter, setActiveFilter] = useState('All')
   const [featuredIdx, setFeaturedIdx]   = useState(0)
 
-  const [toastMsg, setToastMsg]     = useState('')
+  const [toastMsg, setToastMsg]         = useState('')
   const [toastVisible, setToastVisible] = useState(false)
   const toastTimer = useRef(null)
   const toastIndex = useRef(0)
@@ -625,7 +731,6 @@ export default function HomeScreen({ navigation }) {
             />
 
             {/* ── Featured cards carousel ── */}
-            {/* (shown between map and restaurants list) */}
             <View style={s.featSection}>
               <ScrollView
                 horizontal showsHorizontalScrollIndicator={false}
