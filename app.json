@@ -6,6 +6,10 @@
     "orientation": "portrait",
     "icon": "./assets/bt.png",
     "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    
+    "assetBundlePatterns": ["**/*"],
+    
     "splash": {
       "image": "./assets/bt.png",
       "resizeMode": "contain",
@@ -20,27 +24,41 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/bt.png",
-        "backgroundImage": "./assets/bt.png",
-        "monochromeImage": "./assets/bt.png"
+        "backgroundColor": "#E6F4FE"
       },
-      "package": "com.mihwardigital.mobile"
+      "package": "com.mihwardigital.mobile",
+      "usesCleartextTraffic": true,
+      "permissions": [
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES"
+      ]
     },
     "web": {
       "favicon": "./assets/bt.png",
       "bundler": "metro"
     },
     "plugins": [
-      "expo-asset"
+      "expo-asset",
+      "expo-updates",
+      "expo-font",
+      "expo-file-system",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow My Table to access your photos to set a profile picture.",
+          "cameraPermission": "Allow My Table to access your camera."
+        }
+      ]
     ],
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "owner": "mihwardigital",
+    "owner": "connexusco",
     "extra": {
       "eas": {
-        "projectId": "b0ca7ae4-0be8-4921-9525-fcfbf067361b"
+        "projectId": "8ddb58b5-4f1d-4225-ae79-185dd941ea4d"
       }
     }
   }
